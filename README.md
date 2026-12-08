@@ -1,55 +1,38 @@
 # TEX CHAT
 
-TEX CHAT is a responsive messaging application built with React, TypeScript, Vite and Firebase.
+A responsive messaging app built with React, TypeScript, Vite and Supabase.
 
-## Current functionality
-- Google sign-in using Firebase Authentication
-- User profile records and online presence on sign-in
-- Real-time one-to-one conversations using Cloud Firestore
-- Live message updates and message history
-- Group conversation creation with selected registered members
-- Image and document uploads using Firebase Storage (20 MB limit)
-- Responsive desktop and mobile layout
-- Dark interface with a light-mode toggle
-- Firestore and Storage security-rule starting points
+## Features in this build
+- Email/password sign-up and sign-in
+- User profiles
+- Real-time one-to-one and group conversations
+- Live message updates
+- Image and document attachments (20 MB limit)
+- Responsive dark UI with light-mode toggle
 
-## Run locally
+Voice/video calling, message editing/deletion, reactions, read receipts, typing indicators, push notifications and end-to-end encryption are not implemented.
+
+## Setup
 1. Install Node.js 20 or later.
-2. Run \`npm install\`.
-3. Copy \`.env.example\` to \`.env.local\` and add your Firebase Web App configuration.
-4. In Firebase Console, enable Google under Authentication > Sign-in method.
-5. Create a Cloud Firestore database and enable Firebase Storage.
-6. Add \`localhost\` and your deployed domain to Authentication > Settings > Authorized domains.
-7. Run \`npm run dev\`.
+2. Create a project at https://supabase.com/dashboard.
+3. In Project Settings -> API, copy the Project URL and anon/public key.
+4. Copy `.env.example` to `.env.local` and fill in the two values.
+5. Open SQL Editor in Supabase and run the complete `supabase/schema.sql` file.
+6. In Authentication -> URL Configuration, add your local and deployed app URLs.
+7. In Authentication -> Providers -> Email, keep Email enabled. For testing, email confirmation can be configured in the Supabase Auth settings.
+8. Run `npm install` and `npm run dev`.
 
-## Firebase configuration
-Register a Web App in [Firebase Console](https://console.firebase.google.com/). Copy its browser configuration values into \`.env.local\`:
+## Environment
+```env
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-public-key
+```
 
-\`\`\`env
-VITE_FIREBASE_API_KEY=your-web-api-key
-VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your-project-id
-VITE_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
-VITE_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
-VITE_FIREBASE_APP_ID=your-app-id
-\`\`\`
-
-These are Firebase browser-app configuration values, not service-account credentials. Never commit private service-account keys.
-
-## Deploy Firebase rules
-Install the Firebase CLI and link your Firebase project:
-
-\`\`\`bash
-npm install -g firebase-tools
-firebase login
-firebase use --add
-firebase deploy --only firestore:rules,storage
-\`\`\`
+Only use the anon/public key in the browser. Never expose the service_role key or database password.
 
 ## Build
-\`\`\`bash
+```bash
 npm run build
-\`\`\`
+```
 
-## Important implementation notes
-This repository currently provides one-to-one and group text conversations, plus image/document attachments. Group administration, message editing/deletion/reactions, read receipts, typing indicators, push notifications, WebRTC voice/video calls, end-to-end encryption and server-side abuse prevention are not implemented. Do not describe this build as end-to-end encrypted or production-hardened. Test and review the Firebase rules for your exact deployment before inviting real users.
+Review database policies before inviting users. This is a starter implementation, not an end-to-end encrypted or production-hardened messaging service.
