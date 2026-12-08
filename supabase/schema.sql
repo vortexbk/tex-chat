@@ -80,17 +80,9 @@ values ('chat-files', 'chat-files', false, 20971520)
 on conflict (id) do nothing;
 
 create policy "Chat members can upload files" on storage.objects for insert to authenticated
-with check (bucket_id = 'chat-files' and exists (
-  select 1 from public.conversation_members cm
-  where cm.conversation_id::text = (storage.foldername(name))[1]
-  and cm.user_id = auth.uid()
-));
+with check (bucket_id = 'chat-files' and public.is_conversation_member((storage.foldername(name))[1]::uuid));
 create policy "Chat members can read files" on storage.objects for select to authenticated
-using (bucket_id = 'chat-files' and exists (
-  select 1 from public.conversation_members cm
-  where cm.conversation_id::text = (storage.foldername(name))[1]
-  and cm.user_id = auth.uid()
-));
+using (bucket_id = 'chat-files' and public.is_conversation_member((storage.foldername(name))[1]::uuid));
 
 alter publication supabase_realtime add table public.profiles;
 alter publication supabase_realtime add table public.messages;
