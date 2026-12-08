@@ -7,6 +7,7 @@ TEX CHAT is a responsive messaging application built with React, TypeScript, Vit
 - User profile records and online presence on sign-in
 - Real-time one-to-one conversations using Cloud Firestore
 - Live message updates and message history
+- Group conversation creation with selected registered members
 - Image and document uploads using Firebase Storage (20 MB limit)
 - Responsive desktop and mobile layout
 - Dark interface with a light-mode toggle
@@ -51,4 +52,4 @@ npm run build
 \`\`\`
 
 ## Important implementation notes
-This repository currently provides one-to-one text conversations and image/document attachments. Group administration, message editing/deletion/reactions, read receipts, typing indicators, push notifications, WebRTC voice/video calls, end-to-end encryption and server-side abuse prevention are not implemented. Do not describe this build as end-to-end encrypted or production-hardened. Test and review the Firebase rules for your exact deployment before inviting real users.
+This repository currently provides one-to-one and group text conversations, plus image/document attachments. Group administration, message editing/deletion/reactions, read receipts, typing indicators, push notifications, WebRTC voice/video calls, end-to-end encryption and server-side abuse prevention are not implemented. Do not describe this build as end-to-end encrypted or production-hardened. Test and review the Firebase rules for your exact deployment before inviting real users.
