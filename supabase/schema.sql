@@ -48,12 +48,12 @@ language sql
 security definer
 set search_path = public
 stable
-as $
+as $$
   select exists (
     select 1 from public.conversation_members cm
     where cm.conversation_id = target_conversation and cm.user_id = auth.uid()
   );
-$;
+$$;
 
 create policy "Authenticated users can read profiles" on public.profiles for select to authenticated using (true);
 create policy "Users manage own profile" on public.profiles for all to authenticated using (auth.uid() = id) with check (auth.uid() = id);
