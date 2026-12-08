@@ -42,25 +42,38 @@ alter table public.conversations enable row level security;
 alter table public.conversation_members enable row level security;
 alter table public.messages enable row level security;
 
+create or replace function public.is_conversation_member(target_conversation uuid)
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $
+  select exists (
+    select 1 from public.conversation_members cm
+    where cm.conversation_id = target_conversation and cm.user_id = auth.uid()
+  );
+$;
+
 create policy "Authenticated users can read profiles" on public.profiles for select to authenticated using (true);
 create policy "Users manage own profile" on public.profiles for all to authenticated using (auth.uid() = id) with check (auth.uid() = id);
 
 create policy "Members read conversations" on public.conversations for select to authenticated
-using (exists (select 1 from public.conversation_members cm where cm.conversation_id = id and cm.user_id = auth.uid()));
+using (public.is_conversation_member(id));
 create policy "Authenticated create conversation" on public.conversations for insert to authenticated with check (true);
 create policy "Members update conversation" on public.conversations for update to authenticated
-using (exists (select 1 from public.conversation_members cm where cm.conversation_id = id and cm.user_id = auth.uid()))
-with check (exists (select 1 from public.conversation_members cm where cm.conversation_id = id and cm.user_id = auth.uid()));
+using (public.is_conversation_member(id))
+with check (public.is_conversation_member(id));
 
 create policy "Members read membership" on public.conversation_members for select to authenticated
-using (exists (select 1 from public.conversation_members mine where mine.conversation_id = conversation_id and mine.user_id = auth.uid()));
+using (public.is_conversation_member(conversation_id));
 create policy "Authenticated add membership" on public.conversation_members for insert to authenticated
-with check (user_id = auth.uid() or exists (select 1 from public.conversation_members mine where mine.conversation_id = conversation_id and mine.user_id = auth.uid()));
+with check (user_id = auth.uid() or public.is_conversation_member(conversation_id));
 
 create policy "Members read messages" on public.messages for select to authenticated
-using (exists (select 1 from public.conversation_members cm where cm.conversation_id = conversation_id and cm.user_id = auth.uid()));
+using (public.is_conversation_member(conversation_id));
 create policy "Members send messages" on public.messages for insert to authenticated
-with check (sender_id = auth.uid() and exists (select 1 from public.conversation_members cm where cm.conversation_id = conversation_id and cm.user_id = auth.uid()));
+with check (sender_id = auth.uid() and public.is_conversation_member(conversation_id));
 
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('chat-files', 'chat-files', false, 20971520)
