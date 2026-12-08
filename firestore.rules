@@ -1,9 +1,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
+    function signedIn() {
+      return request.auth != null;
+    }
     function isMember(conversationId) {
-      return signedIn() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.members;
+      return signedIn()
+        && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.members;
     }
     match /users/{userId} {
       allow read: if signedIn();
@@ -12,18 +15,34 @@ service cloud.firestore {
     }
     match /conversations/{conversationId} {
       allow read: if signedIn() && request.auth.uid in resource.data.members;
-      allow create: if signedIn() && request.auth.uid in request.resource.data.members;
-      allow update: if signedIn() && request.auth.uid in resource.data.members
-        && request.resource.data.members == resource.data.members;
+      allow create: if signedIn()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members is list
+        && request.resource.data.members.size() >= 2
+        && request.resource.data.members.size() <= 100
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.isGroup is bool;
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage', 'updatedAt']);
       allow delete: if false;
       match /messages/{messageId} {
         allow read: if isMember(conversationId);
         allow create: if isMember(conversationId)
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.text is string
-          && request.resource.data.text.size() <= 10000;
-        allow update: if isMember(conversationId)
-          && resource.data.senderId == request.auth.uid;
+          && request.resource.data.text.size() <= 10000
+          && request.resource.data.senderName is string
+          && request.resource.data.senderName.size() <= 80
+          && request.resource.data.createdAt is number
+          && request.resource.data.type in ['text', 'image', 'file']
+          && request.resource.data.keys().hasOnly([
+            'text', 'senderId', 'senderName', 'createdAt', 'createdAtServer',
+            'type', 'fileUrl', 'fileName', 'contentType'
+          ]);
+        allow update: if false;
         allow delete: if isMember(conversationId)
           && resource.data.senderId == request.auth.uid;
       }
