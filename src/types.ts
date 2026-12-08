@@ -1,0 +1,3 @@
+export type ChatUser = { uid: string; displayName: string; email: string; photoURL: string; online?: boolean; lastSeen?: number };
+export type ChatMessage = { id: string; text: string; senderId: string; senderName: string; createdAt: number; type?: "text" | "image" | "file"; fileUrl?: string; fileName?: string };
+export type Conversation = { id: string; title: string; members: string[]; isGroup: boolean; updatedAt?: number; lastMessage?: string };
