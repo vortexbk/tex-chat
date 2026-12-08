@@ -43,9 +43,9 @@ export default function App() {
     const unsubPeople = onSnapshot(collection(db, "users"), snap => {
       setPeople(snap.docs.map(d => d.data() as ChatUser).filter(p => p.uid !== user.uid));
     }, e => setError(e.message));
-    const q = query(collection(db, "conversations"), where("members", "array-contains", user.uid), orderBy("updatedAt", "desc"));
+    const q = query(collection(db, "conversations"), where("members", "array-contains", user.uid));
     const unsubChats = onSnapshot(q, snap => {
-      setChats(snap.docs.map(d => ({ id: d.id, ...d.data() } as Conversation)));
+      setChats(snap.docs.map(d => ({ id: d.id, ...d.data() } as Conversation)).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)));
     }, e => setError(e.message));
     return () => { unsubPeople(); unsubChats(); };
   }, [user]);
@@ -58,6 +58,11 @@ export default function App() {
 
   const filteredPeople = useMemo(() => people.filter(p => (p.displayName + " " + p.email).toLowerCase().includes(search.toLowerCase())), [people, search]);
   const filteredChats = useMemo(() => chats.filter(c => c.title.toLowerCase().includes(search.toLowerCase())), [chats, search]);
+
+  async function logout() {
+    if (user && db) await setDoc(doc(db, "users", user.uid), { online: false, lastSeen: Date.now() }, { merge: true });
+    if (auth) await signOut(auth);
+  }
 
   async function login() {
     if (!auth) return;
@@ -122,7 +127,7 @@ export default function App() {
       <div className="chat-list">{filteredChats.map(c=><button key={c.id} className={"chat-item "+(active?.id===c.id?"selected":"")} onClick={()=>setActive(c)}><div className="avatar">{initials(c.title)}</div><div className="chat-meta"><b>{c.title}</b><span>{c.lastMessage || "Start a conversation"}</span></div><small> </small></button>)}{filteredChats.length===0 && <div className="empty-side">ഇതുവരെ സംഭാഷണങ്ങളില്ല.<br/>പുതിയ ചാറ്റ് ആരംഭിക്കൂ.</div>}</div>
       <div className="section-heading people-heading"><span>PEOPLE</span><span className="count">{people.length}</span></div>
       <div className="people-list">{people.slice(0,5).map(p=><button key={p.uid} className="person-item" onClick={()=>openChat(p)}><div className="avatar tiny">{p.photoURL?<img src={p.photoURL} alt=""/>:initials(p.displayName)}</div><span>{p.displayName}</span><i/></button>)}{people.length===0&&<p className="empty-side">മറ്റുള്ളവർ സൈൻ ഇൻ ചെയ്യുമ്പോൾ ഇവിടെ കാണാം.</p>}</div>
-      <div className="side-bottom"><div className="user-card"><div className="avatar profile-avatar">{profile?.photoURL?<img src={profile.photoURL} alt=""/>:initials(user.displayName||"T")}</div><div className="user-meta"><b>{user.displayName}</b><span>Available</span></div><button className="icon-btn" onClick={()=>signOut(auth!)} title="Sign out"><LogOut size={16}/></button></div><div className="side-links"><span><Settings size={14}/> Settings</span><span><CircleHelp size={14}/> Help</span></div></div>
+      <div className="side-bottom"><div className="user-card"><div className="avatar profile-avatar">{profile?.photoURL?<img src={profile.photoURL} alt=""/>:initials(user.displayName||"T")}</div><div className="user-meta"><b>{user.displayName}</b><span>Available</span></div><button className="icon-btn" onClick={()=>void logout()} title="Sign out"><LogOut size={16}/></button></div><div className="side-links"><span><Settings size={14}/> Settings</span><span><CircleHelp size={14}/> Help</span></div></div>
     </aside>
     <section className="main-panel">
       <header className="topbar"><div className="breadcrumb">TEX CHAT <span>/</span> <b>{active?.title || "MESSAGES"}</b></div><div className="top-actions"><span className="status-pill"><i/> ALL SYSTEMS READY</span><button className="icon-btn" onClick={()=>setLight(!light)} title="Toggle theme">{light?<Moon size={18}/>:<Sun size={18}/>}</button><button className="icon-btn"><MoreHorizontal size={19}/></button></div></header>
