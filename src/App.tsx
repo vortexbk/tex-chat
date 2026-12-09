@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient, type User } from "@supabase/supabase-js";
-import { ArrowUpRight, Camera, CheckCheck, Clock3, LogOut, MessageCircle, Moon, MoreHorizontal, Paperclip, Plus, Search, Send, ShieldCheck, Smile, Sun, Trash2, Users, X } from "lucide-react";
+import { ArrowUpRight, Camera, CheckCheck, Clock3, Heart, LogOut, MessageCircle, Moon, MoreHorizontal, Paperclip, Plus, Search, Send, ShieldCheck, Smile, Sun, Trash2, Users, X } from "lucide-react";
 import type { ChatMessage, ChatUser, Conversation } from "./types";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 const supabase = url && anon ? createClient(url, anon) : null;
 const initials = (name: string) => (name || "T").split(" ").slice(0, 2).map(x => x[0]).join("").toUpperCase();
-type MomentItem = { id: string; user_id: string; text: string; media_path: string | null; background: string; created_at: string; expires_at: string; display_name: string; avatar_url: string; media_url?: string };
+type MomentItem = { id: string; user_id: string; text: string; media_path: string | null; background: string; created_at: string; expires_at: string; display_name: string; avatar_url: string; media_url?: string; like_count: number; liked_by_me: boolean };
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -125,6 +125,16 @@ export default function App() {
     const ids = [...new Set(rows.map((m: any) => m.user_id))];
     const { data: profilesData } = ids.length ? await supabase.from("profiles").select("id,display_name,avatar_url").in("id", ids) : { data: [] as any[] };
     const profileMap = new Map((profilesData || []).map((p: any) => [p.id, p]));
+    const momentIds = rows.map((m: any) => m.id);
+    const { data: likesData, error: likesError } = momentIds.length ? await supabase.from("moment_likes").select("moment_id,user_id").in("moment_id", momentIds) : { data: [] as any[], error: null };
+    if (likesError) setError(likesError.message);
+    const likesByMoment = new Map<string, { count: number; mine: boolean }>();
+    (likesData || []).forEach((like: any) => {
+      const current = likesByMoment.get(like.moment_id) || { count: 0, mine: false };
+      current.count += 1;
+      if (like.user_id === user.id) current.mine = true;
+      likesByMoment.set(like.moment_id, current);
+    });
     const hydrated = await Promise.all(rows.map(async (m: any) => {
       const p = profileMap.get(m.user_id);
       let media_url: string | undefined;
@@ -132,7 +142,8 @@ export default function App() {
         const { data: signed } = await supabase!.storage.from("moments").createSignedUrl(m.media_path, 60 * 60);
         media_url = signed?.signedUrl;
       }
-      return { ...m, display_name: p?.display_name || "TEX User", avatar_url: p?.avatar_url || "", media_url } as MomentItem;
+      const likes = likesByMoment.get(m.id) || { count: 0, mine: false };
+      return { ...m, display_name: p?.display_name || "TEX User", avatar_url: p?.avatar_url || "", media_url, like_count: likes.count, liked_by_me: likes.mine } as MomentItem;
     }));
     setMoments(hydrated);
   }
@@ -161,6 +172,22 @@ export default function App() {
       await loadMoments();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not publish this Moment."); }
     finally { setMomentBusy(false); }
+  }
+
+  async function toggleMomentLike(moment: MomentItem) {
+    if (!supabase || !user) return;
+    const wasLiked = moment.liked_by_me;
+    const updated = { ...moment, liked_by_me: !wasLiked, like_count: Math.max(0, moment.like_count + (wasLiked ? -1 : 1)) };
+    setMoments(old => old.map(item => item.id === moment.id ? updated : item));
+    setViewingMoment(old => old?.id === moment.id ? updated : old);
+    const result = wasLiked
+      ? await supabase.from("moment_likes").delete().eq("moment_id", moment.id).eq("user_id", user.id)
+      : await supabase.from("moment_likes").insert({ moment_id: moment.id, user_id: user.id });
+    if (result.error) {
+      setMoments(old => old.map(item => item.id === moment.id ? moment : item));
+      setViewingMoment(old => old?.id === moment.id ? moment : old);
+      setError(result.error.message);
+    }
   }
 
   async function deleteMoment(moment: MomentItem) {
@@ -291,7 +318,7 @@ export default function App() {
     {error&&<div className="toast-error"><span>{error}</span><button onClick={()=>setError("")}><X size={15}/></button></div>}</section>
     {momentsOpen&&<div className="modal-backdrop moments-backdrop" onClick={()=>setMomentsOpen(false)}><div className="people-modal moments-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">24-HOUR UPDATES</p><h2>Moments.</h2></div><button className="icon-btn" onClick={()=>setMomentsOpen(false)}><X size={19}/></button></div><button className="my-moment-create" onClick={()=>{setMomentComposerOpen(true);setMomentFile(null);setMomentText("");}}><div className="moment-avatar own-moment">{profile?.photoURL?<img src={profile.photoURL} alt="You"/>:initials(profile?.displayName||"You")}<i><Plus size={13}/></i></div><div><b>My Moments</b><span>Add a text or photo update</span></div><Camera size={18}/></button><div className="moments-list-title">MY UPDATES</div><div className="moments-list">{moments.filter(m=>m.user_id===user.id).map(m=><button className="moment-person" key={m.id} onClick={()=>setViewingMoment(m)}><div className="moment-avatar"><div className="moment-ring">{m.media_url?<img src={m.media_url} alt="My Moment"/>:initials(profile?.displayName||"You")}</div></div><div><b>My Moment</b><span>{new Date(m.created_at).toLocaleString([], {hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"})}</span></div><ArrowUpRight size={16}/></button>)}</div><div className="moments-list-title">RECENT UPDATES</div><div className="moments-list">{moments.filter(m=>m.user_id!==user.id).map(m=><button className="moment-person" key={m.id} onClick={()=>setViewingMoment(m)}><div className="moment-avatar"><div className="moment-ring">{m.avatar_url?<img src={m.avatar_url} alt={m.display_name}/>:initials(m.display_name)}</div></div><div><b>{m.display_name}</b><span>{new Date(m.created_at).toLocaleString([], {hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"})}</span></div><ArrowUpRight size={16}/></button>)}{!moments.some(m=>m.user_id!==user.id)&&<div className="moments-empty">No new Moments yet. When people share updates, they will appear here.</div>}</div></div></div>}
     {momentComposerOpen&&<div className="modal-backdrop moments-backdrop" onClick={()=>!momentBusy&&setMomentComposerOpen(false)}><div className="people-modal moment-compose-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">SHARE A LITTLE UPDATE</p><h2>Create a Moment.</h2></div><button className="icon-btn" onClick={()=>setMomentComposerOpen(false)}><X size={19}/></button></div><textarea className="group-name-input moment-textarea" value={momentText} onChange={e=>setMomentText(e.target.value)} placeholder="What's happening?" maxLength={500}/><div className="moment-colors">{["#6656c9","#b64e78","#247d78","#b36a36","#344e83"].map(c=><button key={c} className={momentBackground===c?"chosen":""} style={{background:c}} onClick={()=>setMomentBackground(c)} aria-label="Choose background color"/>)}</div><input ref={momentFileInput} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setMomentFile(e.target.files?.[0]||null)}/><button className="moment-attach" onClick={()=>momentFileInput.current?.click()}><Camera size={17}/>{momentFile?momentFile.name:"Add a photo"}{momentFile&&<X size={15} onClick={e=>{e.stopPropagation();setMomentFile(null);if(momentFileInput.current)momentFileInput.current.value="";}}/>}</button><p className="moment-expiry-note"><Clock3 size={13}/> Moments disappear after 24 hours.</p><button className="create-group-btn" disabled={momentBusy||(!momentText.trim()&&!momentFile)} onClick={()=>void publishMoment()}>{momentBusy?"Publishing...":"Share Moment"} <ArrowUpRight size={16}/></button></div></div>}
-    {viewingMoment&&<div className="modal-backdrop moment-view-backdrop" onClick={()=>setViewingMoment(null)}><div className="moment-viewer" onClick={e=>e.stopPropagation()} style={{background:viewingMoment.media_url?"#080a10":viewingMoment.background}}><div className="moment-view-top"><div className="moment-view-progress"><i/></div><div className="moment-view-user"><div className="avatar">{viewingMoment.avatar_url?<img src={viewingMoment.avatar_url} alt={viewingMoment.display_name}/>:initials(viewingMoment.display_name)}</div><div><b>{viewingMoment.display_name}</b><span>{new Date(viewingMoment.created_at).toLocaleString([], {hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"})}</span></div><button className="icon-btn" onClick={()=>setViewingMoment(null)}><X size={18}/></button></div></div>{viewingMoment.media_url&&<img className="moment-view-image" src={viewingMoment.media_url} alt="Moment"/>}{viewingMoment.text&&<div className="moment-view-text">{viewingMoment.text}</div>}{viewingMoment.user_id===user.id&&<button className="moment-delete-btn" onClick={()=>void deleteMoment(viewingMoment)}><Trash2 size={15}/> Delete Moment</button>}</div></div>}
+    {viewingMoment&&<div className="modal-backdrop moment-view-backdrop" onClick={()=>setViewingMoment(null)}><div className="moment-viewer" onClick={e=>e.stopPropagation()} style={{background:viewingMoment.media_url?"#080a10":viewingMoment.background}}><div className="moment-view-top"><div className="moment-view-progress"><i/></div><div className="moment-view-user"><div className="avatar">{viewingMoment.avatar_url?<img src={viewingMoment.avatar_url} alt={viewingMoment.display_name}/>:initials(viewingMoment.display_name)}</div><div><b>{viewingMoment.display_name}</b><span>{new Date(viewingMoment.created_at).toLocaleString([], {hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"})}</span></div><button className="icon-btn" onClick={()=>setViewingMoment(null)}><X size={18}/></button></div></div>{viewingMoment.media_url&&<img className="moment-view-image" src={viewingMoment.media_url} alt="Moment"/>}{viewingMoment.text&&<div className="moment-view-text">{viewingMoment.text}</div>}<div className="moment-view-actions"><button className={"moment-like-btn "+(viewingMoment.liked_by_me?"liked":"")} onClick={()=>void toggleMomentLike(viewingMoment)} aria-label={viewingMoment.liked_by_me?"Unlike Moment":"Like Moment"}><Heart size={18} fill={viewingMoment.liked_by_me?"currentColor":"none"}/><span>{viewingMoment.liked_by_me?"Liked":"Like"}</span><b>{viewingMoment.like_count}</b></button>{viewingMoment.user_id===user.id&&<button className="moment-delete-btn" onClick={()=>void deleteMoment(viewingMoment)}><Trash2 size={15}/> Delete Moment</button>}</div></div></div>}
     {profileOpen&&<div className="modal-backdrop" onClick={()=>setProfileOpen(false)}><div className="people-modal profile-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">YOUR ACCOUNT</p><h2>Edit profile.</h2></div><button className="icon-btn" onClick={()=>setProfileOpen(false)}><X size={19}/></button></div><div className="profile-preview"><button className="avatar profile-large photo-picker" onClick={()=>avatarInput.current?.click()} title="Change profile photo">{profile?.photoURL ? <img src={profile.photoURL} alt="Profile"/> : initials(profile?.displayName || "T")}<span>+</span></button><input ref={avatarInput} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>void uploadAvatar(e.target.files?.[0])}/><div><b>{profile?.email}</b><span>{uploadingAvatar ? "Uploading photo..." : "Click the photo to upload or change it"}</span></div></div><label className="group-label">DISPLAY NAME</label><input className="group-name-input" value={profileName} onChange={e=>setProfileName(e.target.value)} placeholder="Your name" maxLength={40}/><label className="group-label">STATUS</label><select className="group-name-input profile-status-select" value={profileStatus} onChange={e=>setProfileStatus(e.target.value)}><option>Available</option><option>Busy</option><option>Away</option><option>Do not disturb</option></select><label className="group-label">ABOUT YOU</label><textarea className="group-name-input profile-about" value={profileAbout} onChange={e=>setProfileAbout(e.target.value)} placeholder="A few words about you..." maxLength={120}/><button className="create-group-btn" disabled={!profileName.trim()||savingProfile} onClick={()=>void saveProfile()}>{savingProfile ? "Saving..." : "Save profile"} <ArrowUpRight size={16}/></button><button className="profile-signout" onClick={()=>void logout()}><LogOut size={15}/> Sign out</button></div></div>}
     {chatInfoOpen&&active&&<div className="modal-backdrop" onClick={()=>setChatInfoOpen(false)}><div className="people-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">CONVERSATION</p><h2>{active.title}</h2></div><button className="icon-btn" onClick={()=>setChatInfoOpen(false)}><X size={19}/></button></div><p className="group-label">MEMBERS</p><div className="modal-people">{active.members.map(id=>{const member=id===user.id?profile:people.find(p=>p.uid===id);return <div className="group-person" key={id}><div className="avatar">{member?.photoURL?<img src={member.photoURL} alt={member.displayName}/>:initials(member?.displayName||"T")}</div><div><b>{member?.displayName||"TEX CHAT member"}{id===user.id?" (You)":""}</b><span>{member?.email||""}</span></div></div>;})}</div></div></div>}
     {groupOpen&&<div className="modal-backdrop" onClick={()=>setGroupOpen(false)}><div className="people-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">YOUR CREW, YOUR SPACE</p><h2>Create a group.</h2></div><button className="icon-btn" onClick={()=>setGroupOpen(false)}><X size={19}/></button></div><input className="group-name-input" value={groupName} onChange={e=>setGroupName(e.target.value)} placeholder="Give your group a name"/><p className="group-label">ADD MEMBERS</p><div className="modal-people">{people.map(p=><label key={p.uid} className="group-person"><input type="checkbox" checked={selectedMembers.includes(p.uid)} onChange={e=>setSelectedMembers(old=>e.target.checked?[...old,p.uid]:old.filter(id=>id!==p.uid))}/><div className="avatar">{initials(p.displayName)}</div><div><b>{p.displayName}</b><span>{p.email}</span></div></label>)}</div><button className="create-group-btn" disabled={!groupName.trim()||!selectedMembers.length} onClick={()=>void createGroup()}>Create group <ArrowUpRight size={16}/></button></div></div>}
