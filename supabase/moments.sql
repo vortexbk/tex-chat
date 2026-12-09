@@ -57,3 +57,34 @@ drop policy if exists "Users delete own moment photos" on storage.objects;
 create policy "Users delete own moment photos"
 on storage.objects for delete to authenticated
 using (bucket_id = 'moments' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+-- Moment likes: each signed-in user can like a Moment once.
+create table if not exists public.moment_likes (
+  moment_id uuid not null references public.moments(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (moment_id, user_id)
+);
+
+create index if not exists moment_likes_user_id_idx on public.moment_likes (user_id);
+alter table public.moment_likes enable row level security;
+grant select, insert, delete on public.moment_likes to authenticated;
+
+drop policy if exists "Signed-in users view moment likes" on public.moment_likes;
+create policy "Signed-in users view moment likes"
+on public.moment_likes for select to authenticated
+using (exists (select 1 from public.moments m where m.id = moment_id and m.expires_at > now()));
+
+drop policy if exists "Users like moments as themselves" on public.moment_likes;
+create policy "Users like moments as themselves"
+on public.moment_likes for insert to authenticated
+with check (
+  user_id = auth.uid()
+  and exists (select 1 from public.moments m where m.id = moment_id and m.expires_at > now())
+);
+
+drop policy if exists "Users remove own moment likes" on public.moment_likes;
+create policy "Users remove own moment likes"
+on public.moment_likes for delete to authenticated
+using (user_id = auth.uid());
