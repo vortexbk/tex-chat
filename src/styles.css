@@ -148,3 +148,49 @@
 .light .my-moment-create,.light .moment-person{color:#202638;border-color:#e5e7ef}
 .light .moment-attach{background:#fff;color:#31394a;border-color:#dfe3ed}
 @media(max-width:560px){.moments-nav{width:52px;height:42px;justify-content:center;padding:0;font-size:0;gap:0;margin:5px auto 13px}.moments-nav>span{display:none}.moments-top-trigger{display:inline-flex}.moment-viewer{height:calc(100dvh - 22px);width:calc(100vw - 22px);border-radius:16px}}
+
+
+/* TEX CHAT motion system */
+:root{--motion-fast:180ms;--motion-smooth:320ms;--motion-spring:cubic-bezier(.2,.8,.2,1)}
+button,.chat-item,.person-item,.message-bubble,.avatar,.brand-mark,.moments-nav,.moment-avatar,.moment-ring,.send-btn,.icon-btn{transition:transform var(--motion-fast) var(--motion-spring),background var(--motion-fast),border-color var(--motion-fast),box-shadow var(--motion-fast),color var(--motion-fast),filter var(--motion-fast)}
+button:not(:disabled){-webkit-tap-highlight-color:transparent}
+button:not(:disabled):active{transform:scale(.97)}
+.icon-btn:hover,.moments-nav:hover,.person-item:hover{transform:translateY(-2px)}
+.chat-item:hover,.person-item:hover{transform:translateX(3px)}
+.chat-item,.person-item,.message-row,.section-heading,.user-card{animation:tex-soft-in .42s var(--motion-spring) both}
+.message-row{animation:tex-message-in .3s var(--motion-spring) both}
+.message-bubble:hover{box-shadow:0 12px 30px #0002}
+.avatar:hover,.moment-avatar:hover{transform:scale(1.06)}
+.brand-mark{animation:tex-brand-float 4s ease-in-out infinite}
+.modal-backdrop{animation:tex-backdrop-in .22s ease both;backdrop-filter:blur(7px)}
+.people-modal,.moment-viewer{animation:tex-modal-in .38s var(--motion-spring) both}
+.moments-nav{position:relative;overflow:hidden}
+.moments-nav:after,.primary-button:after,.create-group-btn:after{content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(105deg,transparent,#ffffff20,transparent);transition:transform .7s ease;pointer-events:none}
+.moments-nav:hover:after,.primary-button:hover:after,.create-group-btn:hover:after{transform:translateX(120%)}
+.moment-ring{animation:tex-ring-pulse 2.8s ease-in-out infinite}
+.moment-view-image{animation:tex-image-reveal .55s ease both}
+.moment-view-text{animation:tex-text-reveal .55s var(--motion-spring) both}
+.moment-view-progress i{animation:tex-story-progress 12s linear forwards;transform-origin:left}
+.moment-like-btn{display:inline-flex;align-items:center;gap:8px;padding:11px 15px;border:1px solid #ffffff42;border-radius:12px;background:#090b14b8;color:#fff;font-size:12px;font-weight:650;cursor:pointer;backdrop-filter:blur(12px)}
+.moment-like-btn:hover{background:#ffffff20;transform:translateY(-2px)}
+.moment-like-btn.liked{color:#ff7b9a;border-color:#ff7b9a88;background:#3a1726c9}
+.moment-like-btn b{min-width:17px;padding-left:7px;border-left:1px solid #ffffff35;font:11px 'DM Mono';text-align:center}
+.moment-view-actions{position:absolute;bottom:17px;left:17px;right:17px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.moment-delete-btn{position:static}
+.moment-like-btn svg{transition:transform .2s}
+.moment-like-btn.liked svg{animation:tex-heart-pop .38s var(--motion-spring)}
+.moment-person{transition:background .2s,transform .2s}
+.moment-colors button{transition:transform .2s,outline .2s}
+.moment-colors button:hover{transform:scale(1.2)}
+input,textarea{transition:border-color .2s,box-shadow .2s}
+@keyframes tex-soft-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tex-message-in{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes tex-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes tex-modal-in{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes tex-brand-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes tex-ring-pulse{0%,100%{box-shadow:0 0 0 0 #8d7cf100}50%{box-shadow:0 0 0 5px #8d7cf11c}}
+@keyframes tex-image-reveal{from{opacity:.35;transform:scale(1.035)}to{opacity:1;transform:scale(1)}}
+@keyframes tex-text-reveal{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes tex-story-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes tex-heart-pop{0%{transform:scale(.6)}55%{transform:scale(1.35)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
