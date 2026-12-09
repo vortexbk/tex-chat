@@ -22,6 +22,7 @@ export default function App() {
   const [groupName, setGroupName] = useState("");
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [introVisible, setIntroVisible] = useState(true);
   const [error, setError] = useState("");
   const [light, setLight] = useState(() => localStorage.getItem("tex-chat-theme") === "light");
   const [profileOpen, setProfileOpen] = useState(false);
@@ -37,6 +38,11 @@ export default function App() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => { localStorage.setItem("tex-chat-theme", light ? "light" : "dark"); }, [light]);
+
+  useEffect(() => {
+    const introTimer = window.setTimeout(() => setIntroVisible(false), 2400);
+    return () => window.clearTimeout(introTimer);
+  }, []);
 
   useEffect(() => {
     if (!supabase) { setLoading(false); return; }
@@ -197,6 +203,7 @@ export default function App() {
     finally { setUploading(false); if (fileInput.current) fileInput.current.value = ""; }
   }
 
+  if (introVisible) return <div className="intro-screen"><div className="intro-orbit intro-orbit-one"/><div className="intro-orbit intro-orbit-two"/><div className="intro-content"><div className="intro-logo"><span>T</span></div><p className="intro-kicker">A NEW WAY TO CONNECT</p><h1>Welcome to <em>TEX CHAT</em></h1><p className="intro-subtitle">Your people. Your space. All in one place.</p><div className="intro-loader"><i/></div><span className="intro-loading-label">PREPARING YOUR SPACE</span></div><div className="intro-footer"><span>PRIVATE BY DESIGN</span><span>© 2026 TEX CHAT</span></div></div>;
   if (loading) return <div className="loading-screen"><div className="brand-mark">T</div><span>Loading TEX CHAT</span></div>;
   if (!supabase) return <div className="setup-screen"><div className="brand-mark">T</div><p className="eyebrow">YOUR SPACE TO CONNECT</p><h1>Welcome to <span>TEX CHAT</span></h1><p className="muted">Add your Supabase project credentials to start using the app.</p><div className="setup-card"><b>SETUP STEPS</b><ol><li><a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">Supabase Dashboard</a> and create a project.</li><li>Copy your Project URL and anon/public key from Project Settings → API.</li><li>Add them to your <code>.env.local</code> file.</li><li>Run <code>supabase/schema.sql</code> in the SQL Editor.</li></ol></div><small>Never expose your secret or service-role key in browser code or GitHub.</small></div>;
 
