@@ -61,8 +61,7 @@ export default function App() {
       } else setChats([]);
     };
     void load();
-    const channel = supabase.channel("texchat-profiles").on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => { void load(); }).subscribe();
-    return () => { alive = false; void supabase!.removeChannel(channel); };
+    return () => { alive = false; };
   }, [user]);
 
   useEffect(() => {
