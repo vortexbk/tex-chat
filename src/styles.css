@@ -194,3 +194,41 @@ input,textarea{transition:border-color .2s,box-shadow .2s}
 @keyframes tex-story-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes tex-heart-pop{0%{transform:scale(.6)}55%{transform:scale(1.35)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* WhatsApp-inspired motion language and live presence */
+:root{--motion-fast:160ms;--motion-mid:260ms;--motion-slow:420ms;--motion-ease:cubic-bezier(.2,.75,.25,1)}
+button,.icon-btn,.chat-item,.person-item,.message-bubble,.avatar,.moment-person,.moment-like-btn,.send-btn,.composer,.people-modal,.moment-viewer,.emoji-picker{transition:background-color var(--motion-mid) var(--motion-ease),border-color var(--motion-mid) var(--motion-ease),color var(--motion-fast) ease,transform var(--motion-mid) var(--motion-ease),box-shadow var(--motion-mid) var(--motion-ease),opacity var(--motion-mid) ease}
+button:active:not(:disabled){transform:scale(.965)}
+.message-row{animation:tex-message-in .28s var(--motion-ease) both;transform-origin:bottom}
+.message-row.mine{transform-origin:bottom right}
+.message-row:not(.mine){transform-origin:bottom left}
+@keyframes tex-message-in{from{opacity:0;transform:translateY(12px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+.message-bubble:hover{box-shadow:0 12px 30px #0002}
+.composer:focus-within{border-color:#8e80f5;box-shadow:0 0 0 4px #8e80f51b,0 14px 35px #0003;transform:translateY(-1px)}
+.send-btn:not(:disabled):hover{transform:translateY(-2px) rotate(-4deg);box-shadow:0 9px 24px #7868ed66}
+.emoji-picker{animation:tex-pop-in .18s var(--motion-ease) both;transform-origin:bottom right}
+.modal-backdrop{animation:tex-fade-in .18s ease both}
+.people-modal,.moment-viewer{animation:tex-modal-in .28s var(--motion-ease) both}
+.moment-view-image{animation:tex-image-reveal .4s var(--motion-ease) both}
+.moment-like-btn.liked svg{animation:tex-heart-pop .34s cubic-bezier(.2,1.5,.4,1) both}
+.moment-person:hover .moment-ring{transform:scale(1.045)}
+.chat-item:hover .avatar,.person-item:hover .avatar{transform:scale(1.06)}
+.icon-btn:hover{transform:translateY(-1px)}
+@keyframes tex-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes tex-modal-in{from{opacity:0;transform:translateY(14px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes tex-pop-in{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes tex-heart-pop{0%{transform:scale(.55)}55%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes tex-image-reveal{from{opacity:0;transform:scale(1.035)}to{opacity:1;transform:scale(1)}}
+.presence-dot{width:8px;height:8px;min-width:8px;border-radius:50%;display:inline-block;background:#697386;box-shadow:0 0 0 2px #111520}
+.presence-dot.is-online{background:#35d49a;box-shadow:0 0 0 2px #111520,0 0 10px #35d49a88;animation:presence-breathe 2s ease-in-out infinite}
+.presence-label{display:flex;align-items:center;gap:7px;color:#8791a5!important}
+.presence-label i{width:7px;height:7px;border-radius:50%;background:#697386;display:inline-block}
+.presence-label.is-online{color:#54d9a6!important}
+.presence-label.is-online i{background:#35d49a;box-shadow:0 0 9px #35d49a88}
+.person-presence{font-size:10px!important;color:#8992a4!important}
+.person-presence.is-online{color:#45d29b!important}
+@keyframes presence-breathe{0%,100%{box-shadow:0 0 0 2px #111520,0 0 4px #35d49a55}50%{box-shadow:0 0 0 3px #35d49a22,0 0 12px #35d49aaa}}
+.light .presence-dot{box-shadow:0 0 0 2px #fff}
+.light .presence-dot.is-online{box-shadow:0 0 0 2px #fff,0 0 10px #35d49a88}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
