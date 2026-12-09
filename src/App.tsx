@@ -107,8 +107,10 @@ export default function App() {
       const { data, error: e } = await supabase.from("conversations").insert({ title: person.displayName, is_group: false, last_message: "" }).select().single();
       if (e || !data) { setError(e?.message || "Chat create failed"); return; }
       id = data.id;
-      const { error: memberError } = await supabase.from("conversation_members").insert([{ conversation_id: id, user_id: user.id }, { conversation_id: id, user_id: person.uid }]);
-      if (memberError) { setError(memberError.message); return; }
+      const { error: selfMemberError } = await supabase.from("conversation_members").insert({ conversation_id: id, user_id: user.id });
+      if (selfMemberError) { setError(selfMemberError.message); return; }
+      const { error: otherMemberError } = await supabase.from("conversation_members").insert({ conversation_id: id, user_id: person.uid });
+      if (otherMemberError) { setError(otherMemberError.message); return; }
     }
     setActive({ id, title: person.displayName, members: [user.id, person.uid], isGroup: false });
     setPeopleOpen(false);
@@ -127,8 +129,10 @@ export default function App() {
     if (!supabase || !user || !groupName.trim() || !selectedMembers.length) return;
     const { data, error: e } = await supabase.from("conversations").insert({ title: groupName.trim(), is_group: true, last_message: "" }).select().single();
     if (e || !data) { setError(e?.message || "ഗ്രൂപ്പ് സൃഷ്ടിക്കാനായില്ല."); return; }
-    const { error: me } = await supabase.from("conversation_members").insert([user.id, ...selectedMembers].map(user_id => ({ conversation_id: data.id, user_id })));
-    if (me) { setError(me.message); return; }
+    const { error: selfMemberError } = await supabase.from("conversation_members").insert({ conversation_id: data.id, user_id: user.id });
+    if (selfMemberError) { setError(selfMemberError.message); return; }
+    const { error: otherMembersError } = await supabase.from("conversation_members").insert(selectedMembers.map(user_id => ({ conversation_id: data.id, user_id })));
+    if (otherMembersError) { setError(otherMembersError.message); return; }
     setActive({ id: data.id, title: groupName.trim(), members: [user.id, ...selectedMembers], isGroup: true });
     setGroupOpen(false); setGroupName(""); setSelectedMembers([]);
   }
