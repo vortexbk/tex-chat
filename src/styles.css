@@ -92,3 +92,5 @@
 .profile-about{min-height:76px;resize:vertical;padding-top:12px}
 .group-person .avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 @media(prefers-reduced-motion:reduce){.chat-menu,.emoji-picker{scroll-behavior:auto}}
+
+.profile-status-select{appearance:auto;padding-right:12px;cursor:pointer}.profile-status-select option{background:#171d29;color:#edf0f7}.light .profile-status-select option{background:#fff;color:#202638}
