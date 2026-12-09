@@ -141,7 +141,9 @@ export default function App() {
       const path = active.id + "/" + user.id + "/" + Date.now() + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const { error: uploadError } = await supabase.storage.from("chat-files").upload(path, file);
       if (uploadError) throw uploadError;
-      const { data: signed } = await supabase.storage.from("chat-files").createSignedUrl(path, 60 * 60 * 24 * 7);
+      const { data: signed, error: signedError } = await supabase.storage.from("chat-files").createSignedUrl(path, 60 * 60 * 24 * 7);
+      if (signedError) throw signedError;
+      if (!signed?.signedUrl) throw new Error("ഫയലിന്റെ ലിങ്ക് സൃഷ്ടിക്കാനായില്ല.");
       const kind = file.type.startsWith("image/") ? "image" : "file";
       const { error: messageError } = await supabase.from("messages").insert({ conversation_id: active.id, sender_id: user.id, sender_name: profile?.displayName || "TEX User", text: file.name, type: kind, file_url: signed.signedUrl, file_name: file.name });
       if (messageError) throw messageError;
