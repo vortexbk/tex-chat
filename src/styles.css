@@ -319,3 +319,7 @@ button:active:not(:disabled){transform:scale(.965)}
 /* Edited message marker */
 .edited-label{font-size:9px;color:#9b91e8;font-style:italic;margin-left:4px}
 .light .edited-label{color:#6254bd}
+
+
+/* TEX CHAT 2.0: message read receipts */
+.read-receipt{display:inline-flex;align-items:center;gap:4px;color:#9aa3b4;vertical-align:middle}.read-receipt.seen{color:#55c7df}.read-receipt small{font:8px 'DM Mono';letter-spacing:.2px;color:inherit}.light .read-receipt{color:#8992a2}.light .read-receipt.seen{color:#168eae}
