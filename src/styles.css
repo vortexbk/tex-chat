@@ -290,3 +290,19 @@ button:active:not(:disabled){transform:scale(.965)}
 
 /* Message reactions */
 .message-reactions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:8px}.reaction-chip,.reaction-picker button{height:27px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 8px;border:1px solid #343b50;border-radius:999px;background:#171d29;color:#e8eaf2;font-size:13px;cursor:pointer}.reaction-chip span{font:10px 'DM Mono';color:#aab2c3}.reaction-chip.mine{border-color:#8d7cf1;background:#292342;box-shadow:0 0 0 2px #8d7cf122}.reaction-picker{display:inline-flex;align-items:center;gap:3px;padding:2px;border:1px solid #2c3445;border-radius:999px;background:#111722}.reaction-picker button{width:27px;min-width:27px;height:25px;padding:0;border:0;background:transparent;font-size:14px}.reaction-picker button:hover{background:#ffffff16;transform:scale(1.15)}.light .reaction-chip,.light .reaction-picker{background:#fff;border-color:#dfe3ed;color:#263044}.light .reaction-chip.mine{background:#efedff;border-color:#b9adff}.light .reaction-chip span{color:#626b7d}
+
+
+/* Group admin controls */
+.admin-member-row{display:flex;align-items:center;gap:10px}
+.admin-member-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.admin-member-info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-member-info span{font:9px 'DM Mono';letter-spacing:.55px;color:#a99cff}
+.admin-member-actions{display:flex;align-items:center;gap:5px}
+.group-admin-action,.group-remove-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 9px;border:1px solid #49416e;border-radius:7px;background:#282442;color:#c9c1ff;font-size:10px;cursor:pointer}
+.group-admin-action:hover{background:#37305d;border-color:#8d7cf1}
+.group-admin-action.compact{padding:6px 8px;font-size:9px;white-space:nowrap}
+.group-remove-action{width:29px;height:29px;padding:0;border-color:#593843;background:#2b1d27;color:#e6a1b1}
+.group-remove-action:hover{background:#452432;border-color:#b65c78}
+.light .group-admin-action{background:#efedff;border-color:#d9d2ff;color:#5145a6}
+.light .group-remove-action{background:#fff0f2;border-color:#f0cbd3;color:#a63f59}
+@media(max-width:520px){.admin-member-row{gap:7px}.admin-member-actions{gap:3px}.group-admin-action.compact{font-size:8px;padding:5px 6px}}
