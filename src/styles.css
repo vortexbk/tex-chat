@@ -286,3 +286,7 @@ button:active:not(:disabled){transform:scale(.965)}
 
 /* Message action controls */
 .message-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.message-actions .message-reply-btn{display:inline-flex;align-items:center;gap:5px}
+
+
+/* Message reactions */
+.message-reactions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:8px}.reaction-chip,.reaction-picker button{height:27px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 8px;border:1px solid #343b50;border-radius:999px;background:#171d29;color:#e8eaf2;font-size:13px;cursor:pointer}.reaction-chip span{font:10px 'DM Mono';color:#aab2c3}.reaction-chip.mine{border-color:#8d7cf1;background:#292342;box-shadow:0 0 0 2px #8d7cf122}.reaction-picker{display:inline-flex;align-items:center;gap:3px;padding:2px;border:1px solid #2c3445;border-radius:999px;background:#111722}.reaction-picker button{width:27px;min-width:27px;height:25px;padding:0;border:0;background:transparent;font-size:14px}.reaction-picker button:hover{background:#ffffff16;transform:scale(1.15)}.light .reaction-chip,.light .reaction-picker{background:#fff;border-color:#dfe3ed;color:#263044}.light .reaction-chip.mine{background:#efedff;border-color:#b9adff}.light .reaction-chip span{color:#626b7d}
