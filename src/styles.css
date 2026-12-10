@@ -282,3 +282,7 @@ button:active:not(:disabled){transform:scale(.965)}
 
 /* Message replies */
 .reply-quote{display:flex;flex-direction:column;gap:4px;margin:0 0 9px;padding:8px 10px;border-left:3px solid #9b8cff;border-radius:5px;background:#ffffff0c;max-width:100%;min-width:150px}.reply-quote b{font-size:10px;color:#b9adff}.reply-quote span{font-size:11px;color:#aeb5c5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}.message-reply-btn{display:flex;align-items:center;gap:4px;margin-top:5px;padding:3px 6px;border:0;border-radius:6px;background:transparent;color:#929bb0;font-size:10px;cursor:pointer;opacity:.72}.message-reply-btn:hover{background:#ffffff10;color:#c9c1ff;opacity:1}.replying-preview{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;padding:9px 12px;border:1px solid #514781;border-left:3px solid #9b8cff;border-radius:9px;background:#201d35}.replying-preview>div{display:flex;flex-direction:column;gap:4px;min-width:0}.replying-preview b{font-size:10px;color:#c5bcff}.replying-preview span{font-size:11px;color:#aab1c1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.light .replying-preview{background:#f0edff;border-color:#d8d1ff}.light .reply-quote{background:#f2f0ff}.light .reply-quote span{color:#626b7d}
+
+
+/* Message action controls */
+.message-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.message-actions .message-reply-btn{display:inline-flex;align-items:center;gap:5px}
