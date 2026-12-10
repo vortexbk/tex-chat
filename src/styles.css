@@ -321,5 +321,9 @@ button:active:not(:disabled){transform:scale(.965)}
 .light .edited-label{color:#6254bd}
 
 
+/* Message forwarding */
+.forward-preview{margin:0 0 14px;padding:13px 14px;border:1px solid #49416e;border-left:3px solid #9b8cff;border-radius:9px;background:#201d35;color:#dfe2ed;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:140px;overflow:auto}.forwarding-note{margin:12px 0 0;color:#a99cff;font-size:10px;text-align:center}.forward-modal .modal-people button:disabled{opacity:.55;cursor:wait}.light .forward-preview{background:#f0edff;border-color:#d8d1ff;color:#283044}
+
+
 /* TEX CHAT 2.0: message read receipts */
 .read-receipt{display:inline-flex;align-items:center;gap:4px;color:#9aa3b4;vertical-align:middle}.read-receipt.seen{color:#55c7df}.read-receipt small{font:8px 'DM Mono';letter-spacing:.2px;color:inherit}.light .read-receipt{color:#8992a2}.light .read-receipt.seen{color:#168eae}
