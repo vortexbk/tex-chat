@@ -232,3 +232,49 @@ button:active:not(:disabled){transform:scale(.965)}
 .light .presence-dot{box-shadow:0 0 0 2px #fff}
 .light .presence-dot.is-online{box-shadow:0 0 0 2px #fff,0 0 10px #35d49a88}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* TEX AI workspace */
+.tex-ai-nav{width:100%;height:42px;display:flex;align-items:center;gap:11px;padding:0 12px;margin:-7px 0 17px;border:1px solid #514781;border-radius:10px;background:linear-gradient(105deg,#292342,#191d2b);color:#d4ceff;font-size:12px;font-weight:650;text-align:left;cursor:pointer}
+.tex-ai-nav span{margin-left:auto;color:#a99cff;font:9px 'DM Mono';letter-spacing:1px}
+.tex-ai-nav:hover{border-color:#9b8cff;background:#30294d}
+.tex-ai-workspace{height:calc(100% - 72px);min-height:0;display:flex;flex-direction:column;max-width:980px;width:100%;margin:0 auto;padding:30px 36px 26px}
+.tex-ai-heading{display:flex;align-items:center;gap:17px;margin:0 0 23px}
+.tex-ai-mark{width:52px;height:52px;display:grid;place-items:center;border-radius:17px;background:linear-gradient(145deg,#a99cff2c,#7969ed20);border:1px solid #9b8cff55;color:#bcb2ff}
+.tex-ai-heading .eyebrow{margin:0 0 5px;color:#a99cff;font:9px 'DM Mono';letter-spacing:1.7px}
+.tex-ai-heading h1{font:700 27px Manrope;margin:0;color:#f2f1ff;letter-spacing:-.7px}
+.tex-ai-heading span{display:block;color:#8992a5;font-size:11px;margin-top:5px}
+.tex-ai-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tex-ai-tools button{height:35px;display:flex;align-items:center;gap:7px;padding:0 11px;border:1px solid #30384a;border-radius:9px;background:#151b27;color:#aab2c3;font-size:10px;cursor:pointer}
+.tex-ai-tools button:hover,.tex-ai-tools button.selected{border-color:#8375e8;background:#282442;color:#d8d1ff}
+.tex-ai-chat{flex:1;min-height:150px;overflow:auto;padding:20px 18px;border:1px solid #252d3c;border-radius:16px;background:linear-gradient(145deg,#111722,#0e131d)}
+.tex-ai-empty{height:100%;min-height:200px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:#a99cff}
+.tex-ai-empty h2{margin:15px 0 7px;color:#e8e9f2;font:650 20px Manrope}
+.tex-ai-empty p{margin:0;color:#8791a5;font-size:11px}
+.tex-ai-message{display:flex;align-items:flex-start;gap:11px;margin:0 0 19px;max-width:88%}
+.tex-ai-message.user{margin-left:auto;flex-direction:row-reverse}
+.tex-ai-message-icon{width:31px;height:31px;flex:none;display:grid;place-items:center;border:1px solid #49416e;border-radius:10px;background:#292342;color:#c7bdff;font-size:9px;font-weight:700}
+.tex-ai-message.user .tex-ai-message-icon{background:#222b3a;border-color:#3b465a;color:#d4d9e5}
+.tex-ai-message>div:last-child{min-width:0;padding:10px 13px;border:1px solid #2a3343;border-radius:4px 13px 13px 13px;background:#171e2b}
+.tex-ai-message.user>div:last-child{border-radius:13px 4px 13px 13px;background:#282442;border-color:#514781}
+.tex-ai-message span{display:block;margin-bottom:6px;color:#a99cff;font:8px 'DM Mono';letter-spacing:1.2px}
+.tex-ai-message p{margin:0;color:#e5e8f0;font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.tex-ai-thinking{color:#a99cff!important;animation:tex-ai-pulse 1.1s ease-in-out infinite alternate}
+.tex-ai-composer{margin-top:13px;padding:11px 12px 9px;border:1px solid #343c50;border-radius:14px;background:#151b27;box-shadow:0 10px 30px #0002}
+.tex-ai-composer textarea{width:100%;min-height:65px;max-height:150px;resize:vertical;border:0;outline:0;background:transparent;color:#edf0f7;font:12px/1.6 inherit}
+.tex-ai-composer textarea::placeholder{color:#707b8f}
+.tex-ai-composer-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:7px}
+.tex-ai-composer-footer span{color:#788397;font-size:9px}
+.tex-ai-composer-footer .send-btn{flex:none}
+.light .tex-ai-nav{background:#f0edff;color:#594db1;border-color:#d9d2ff}
+.light .tex-ai-tools button{background:#fff;border-color:#e0e3ec;color:#586174}
+.light .tex-ai-tools button.selected{background:#efedff;color:#5145a6;border-color:#cfc7ff}
+.light .tex-ai-chat{background:#fff;border-color:#e1e5ee}
+.light .tex-ai-empty h2{color:#202638}
+.light .tex-ai-message>div:last-child{background:#f3f5fa;border-color:#e1e5ee}
+.light .tex-ai-message p{color:#283044}
+.light .tex-ai-message.user>div:last-child{background:#efedff;border-color:#d9d2ff}
+.light .tex-ai-composer{background:#fff;border-color:#e0e4ee}
+.light .tex-ai-composer textarea{color:#202638}
+@keyframes tex-ai-pulse{to{opacity:.45}}
+@media(max-width:700px){.tex-ai-workspace{height:calc(100% - 56px);padding:20px 13px 15px}.tex-ai-heading{margin-bottom:16px}.tex-ai-heading h1{font-size:23px}.tex-ai-tools{gap:6px}.tex-ai-tools button{font-size:9px;padding:0 8px}.tex-ai-chat{padding:13px 10px}.tex-ai-message{max-width:96%}.tex-ai-nav{width:52px;justify-content:center;padding:0;font-size:0;gap:0;margin:0 auto 13px}.tex-ai-nav span{display:none}}
