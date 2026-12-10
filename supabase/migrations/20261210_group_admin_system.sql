@@ -75,7 +75,7 @@ begin
   from public.conversation_members
   where conversation_id = target_conversation and user_id = target_user;
 
-  if actor_role <> 'owner' then raise exception 'Only the group owner can change admin roles.'; end if;
+  if actor_role is distinct from 'owner' then raise exception 'Only the group owner can change admin roles.'; end if;
   if target_role is null or target_role = 'owner' then raise exception 'That member cannot be changed.'; end if;
 
   update public.conversation_members
@@ -102,7 +102,7 @@ begin
   select role into target_role from public.conversation_members
   where conversation_id = target_conversation and user_id = target_user;
 
-  if actor_role not in ('owner', 'admin') then raise exception 'Only group admins can remove members.'; end if;
+  if actor_role is null or actor_role not in ('owner', 'admin') then raise exception 'Only group admins can remove members.'; end if;
   if target_role is null or target_role = 'owner' then raise exception 'The group owner cannot be removed.'; end if;
   if target_role = 'admin' and actor_role <> 'owner' then raise exception 'Only the owner can remove another admin.'; end if;
 
@@ -190,3 +190,8 @@ drop policy if exists "Authenticated create conversation" on public.conversation
 create policy "Authenticated create conversation" on public.conversations
 for insert to authenticated
 with check (owner_id is null or owner_id = auth.uid());
+
+
+-- Members may update conversation activity, but only the RPC may change group titles.
+revoke update on public.conversations from authenticated;
+grant update (last_message, updated_at) on public.conversations to authenticated;
