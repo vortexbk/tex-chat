@@ -159,6 +159,11 @@ export default function App() {
     const channel = supabase.channel("texchat-messages-" + active.id).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "conversation_id=eq." + active.id }, payload => {
       const m = payload.new as Record<string, any>;
       setMessages(old => old.some(x => x.id === m.id) ? old : [...old, { id: m.id, text: m.text, senderId: m.sender_id, senderName: m.sender_name, createdAt: new Date(m.created_at).getTime(), type: m.type, fileUrl: m.file_url, fileName: m.file_name, replyToId: m.reply_to_id || undefined }]);
+    }).on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, payload => {
+      const deleted = payload.old as Record<string, any>;
+      if (deleted.conversation_id === active.id && deleted.id) {
+        setMessages(old => old.filter(message => message.id !== deleted.id));
+      }
     }).on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, async () => {
       const { data: currentMessages } = await supabase!.from("messages").select("id").eq("conversation_id", active.id);
       const ids = (currentMessages || []).map(m => m.id);
