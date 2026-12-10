@@ -306,3 +306,11 @@ button:active:not(:disabled){transform:scale(.965)}
 .light .group-admin-action{background:#efedff;border-color:#d9d2ff;color:#5145a6}
 .light .group-remove-action{background:#fff0f2;border-color:#f0cbd3;color:#a63f59}
 @media(max-width:520px){.admin-member-row{gap:7px}.admin-member-actions{gap:3px}.group-admin-action.compact{font-size:8px;padding:5px 6px}}
+
+
+/* Voice messages */
+.voice-message{display:flex;flex-direction:column;gap:7px;min-width:min(260px,65vw);padding:2px 0}
+.voice-message-label{display:flex;align-items:center;gap:6px;color:#b9adff;font-size:10px;font-weight:650;letter-spacing:.2px}
+.voice-message audio{width:100%;max-width:300px;height:38px;filter:contrast(.96)}
+.voice-stop-btn{background:#b84b62!important;border-color:#d46a80!important}
+.light .voice-message-label{color:#6254bd}
