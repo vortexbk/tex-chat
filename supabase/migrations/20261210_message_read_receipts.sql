@@ -29,7 +29,7 @@ with check (
     select 1
     from public.messages m
     where m.id = message_id
-      and m.conversation_id = conversation_id
+      and m.conversation_id = message_reads.conversation_id
       and m.sender_id <> auth.uid()
   )
 );
