@@ -47,3 +47,7 @@ begin
     alter publication supabase_realtime add table public.message_reads;
   end if;
 end $$;
+
+
+-- Allow signed-in members to read receipts and insert their own rows; RLS limits each action.
+grant select, insert on public.message_reads to authenticated;
