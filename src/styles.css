@@ -314,3 +314,8 @@ button:active:not(:disabled){transform:scale(.965)}
 .voice-message audio{width:100%;max-width:300px;height:38px;filter:contrast(.96)}
 .voice-stop-btn{background:#b84b62!important;border-color:#d46a80!important}
 .light .voice-message-label{color:#6254bd}
+
+
+/* Edited message marker */
+.edited-label{font-size:9px;color:#9b91e8;font-style:italic;margin-left:4px}
+.light .edited-label{color:#6254bd}
