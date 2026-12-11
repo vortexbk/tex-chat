@@ -342,3 +342,13 @@ button:active:not(:disabled){transform:scale(.965)}
   .person-item{width:100%;height:36px}
   .workspace-label{display:block;padding:0 4px 12px}
 }
+
+
+/* Pinned messages */
+.pinned-message-banner{display:flex;align-items:center;gap:10px;margin:0 0 13px;padding:10px 13px;border:1px solid #514781;border-left:3px solid #9b8cff;border-radius:9px;background:#201d35;color:#c9c1ff}
+.pinned-message-banner>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.pinned-message-banner b{font-size:10px;letter-spacing:.3px}
+.pinned-message-banner span{overflow:hidden;color:#c1c7d4;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.message-reply-btn.pin-active{color:#b9adff;opacity:1;background:#292342}
+.light .pinned-message-banner{background:#f0edff;border-color:#d8d1ff;color:#6254bd}
+.light .pinned-message-banner span{color:#596276}
