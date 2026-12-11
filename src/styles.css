@@ -327,3 +327,18 @@ button:active:not(:disabled){transform:scale(.965)}
 
 /* TEX CHAT 2.0: message read receipts */
 .read-receipt{display:inline-flex;align-items:center;gap:4px;color:#9aa3b4;vertical-align:middle}.read-receipt.seen{color:#55c7df}.read-receipt small{font:8px 'DM Mono';letter-spacing:.2px;color:inherit}.light .read-receipt{color:#8992a2}.light .read-receipt.seen{color:#168eae}
+
+
+/* Keep the People section accessible on narrow screens */
+@media(max-width:560px){
+  .sidebar{width:220px;min-width:220px;padding:16px 12px;overflow-y:auto}
+  .side-brand>div:nth-child(2),.workspace-label,.section-heading,.chat-meta,.people-list,.people-heading{display:flex}
+  .side-brand{justify-content:flex-start;padding:0 4px 20px}
+  .section-heading{align-items:center;justify-content:space-between;margin:18px 4px 9px}
+  .people-heading{margin-top:22px}
+  .chat-meta{min-width:0;flex-direction:column;gap:4px;flex:1}
+  .chat-item{width:100%;padding:8px}
+  .people-list{flex-direction:column;gap:4px}
+  .person-item{width:100%;height:36px}
+  .workspace-label{display:block;padding:0 4px 12px}
+}
