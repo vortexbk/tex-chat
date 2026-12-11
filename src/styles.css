@@ -352,3 +352,44 @@ button:active:not(:disabled){transform:scale(.965)}
 .message-reply-btn.pin-active{color:#b9adff;opacity:1;background:#292342}
 .light .pinned-message-banner{background:#f0edff;border-color:#d8d1ff;color:#6254bd}
 .light .pinned-message-banner span{color:#596276}
+
+
+/* FORCE SHOW PEOPLE SECTION ON ALL SCREEN SIZES */
+@media(max-width:560px){
+  .app-shell .sidebar{
+    width:240px!important;
+    min-width:240px!important;
+    flex:0 0 240px!important;
+    overflow-y:auto!important;
+    padding:16px 12px!important;
+  }
+  .app-shell .sidebar .people-heading{
+    display:flex!important;
+    visibility:visible!important;
+    height:auto!important;
+    min-height:18px!important;
+    margin:22px 4px 10px!important;
+    opacity:1!important;
+  }
+  .app-shell .sidebar .people-list{
+    display:flex!important;
+    visibility:visible!important;
+    flex-direction:column!important;
+    min-height:24px!important;
+    opacity:1!important;
+  }
+  .app-shell .sidebar .people-list .person-item{
+    display:flex!important;
+    visibility:visible!important;
+  }
+  .app-shell .sidebar .side-brand>div:nth-child(2),
+  .app-shell .sidebar .workspace-label,
+  .app-shell .sidebar .chat-meta{
+    display:flex!important;
+  }
+  .app-shell .sidebar .workspace-label{display:block!important}
+}
+.app-shell .sidebar .people-heading,
+.app-shell .sidebar .people-list{
+  visibility:visible;
+}
