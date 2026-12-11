@@ -14,7 +14,7 @@ using (
     not exists (select 1 from public.conversations c where c.id = conversation_id and c.is_group = true)
     or exists (
       select 1 from public.conversation_members cm
-      where cm.conversation_id = conversation_id
+      where cm.conversation_id = messages.conversation_id
         and cm.user_id = auth.uid()
         and cm.role in ('owner', 'admin')
     )
@@ -26,7 +26,7 @@ with check (
     not exists (select 1 from public.conversations c where c.id = conversation_id and c.is_group = true)
     or exists (
       select 1 from public.conversation_members cm
-      where cm.conversation_id = conversation_id
+      where cm.conversation_id = messages.conversation_id
         and cm.user_id = auth.uid()
         and cm.role in ('owner', 'admin')
     )
