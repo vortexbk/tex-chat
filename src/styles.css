@@ -430,3 +430,67 @@ button:active:not(:disabled){transform:scale(.965)}
   font: inherit;
   text-align: left;
 }
+
+
+/* Mobile layout refinement: compact top sidebar, full-width chat workspace */
+@media(max-width:560px){
+  .app-shell{display:flex;flex-direction:column;min-height:100dvh;height:100dvh;overflow:hidden}
+  .app-shell>.sidebar{width:100%!important;min-width:0!important;max-width:none;flex:0 0 auto!important;height:auto;max-height:34dvh;min-height:0;padding:10px 12px 8px!important;overflow-y:auto!important;border-right:0;border-bottom:1px solid #252b3a}
+  .app-shell .sidebar .side-brand{padding:0 3px 8px;gap:8px}
+  .app-shell .sidebar .brand-mark{width:29px;height:29px;border-radius:9px;font-size:17px}
+  .app-shell .sidebar .side-brand>div:nth-child(2){display:block!important}
+  .app-shell .sidebar .side-brand b{font-size:12px}
+  .app-shell .sidebar .side-brand small{font-size:7px}
+  .app-shell .sidebar .workspace-label{display:none!important}
+  .app-shell .sidebar .moments-nav,.app-shell .sidebar .tex-ai-nav{display:inline-flex;width:auto;height:30px;margin:0 5px 7px 0;padding:0 9px;font-size:10px;justify-content:center}
+  .app-shell .sidebar .moments-nav>span,.app-shell .sidebar .tex-ai-nav>span{display:inline}
+  .app-shell .sidebar .side-search{display:flex;height:32px;margin:0 0 7px}
+  .app-shell .sidebar .section-heading{display:flex!important;margin:7px 3px 5px;font-size:8px}
+  .app-shell .sidebar .section-heading .icon-btn{width:26px;height:26px}
+  .app-shell .sidebar .chat-list{display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:6px;padding:0 0 5px}
+  .app-shell .sidebar .chat-item{display:flex;flex:0 0 auto;width:auto;max-width:150px;padding:5px 7px;gap:6px}
+  .app-shell .sidebar .chat-item .avatar{width:30px;height:30px;border-radius:9px}
+  .app-shell .sidebar .chat-meta{display:flex!important;min-width:0;max-width:92px}
+  .app-shell .sidebar .chat-meta b,.app-shell .sidebar .chat-meta span{font-size:9px;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .app-shell .sidebar .people-heading,.app-shell .sidebar .people-list{display:none!important}
+  .app-shell .sidebar .side-bottom{display:flex;justify-content:flex-end;margin-top:0}
+  .app-shell .sidebar .user-card{border:0;padding:2px 0;gap:7px}
+  .app-shell .sidebar .user-meta{display:flex!important}
+  .app-shell .sidebar .user-meta b{font-size:9px}
+  .app-shell .sidebar .user-meta span{font-size:8px}
+  .app-shell .sidebar .user-card .avatar{width:27px;height:27px}
+  .app-shell .sidebar .user-card .icon-btn{display:grid;width:28px;height:28px}
+  .app-shell>.main-panel{flex:1 1 auto;min-height:0;width:100%;min-width:0}
+  .app-shell .topbar{height:48px;min-height:48px;padding:0 10px}
+  .app-shell .top-actions{gap:5px}
+  .app-shell .top-profile-btn{height:29px;padding:0 7px;font-size:9px}
+  .app-shell .status-pill{display:none}
+  .app-shell .conversation-header{height:62px;min-height:62px;padding:0 11px}
+  .app-shell .message-area{min-height:0;flex:1;padding:12px 10px}
+  .app-shell .composer-wrap{padding:7px 10px max(10px,env(safe-area-inset-bottom))}
+  .modal-backdrop{align-items:flex-end;padding:0}
+  .people-modal{width:100%;max-width:none;max-height:90dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px 16px max(18px,env(safe-area-inset-bottom))}
+  .profile-modal{max-height:92dvh;overflow-y:auto}
+}
+@media(min-width:561px) and (max-width:800px){
+  .app-shell>.sidebar{width:220px;min-width:220px}
+  .app-shell .main-panel{min-width:0}
+  .app-shell .topbar{padding:0 12px}
+}
+.app-update-panel{margin-top:20px;padding:16px;border:1px solid #30394b;border-radius:13px;background:#111723}
+.app-update-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.app-update-heading .eyebrow{margin:0 0 5px}
+.app-update-heading h3{font:700 15px Manrope;margin:0;color:var(--text,#edf0f7)}
+.app-version-tag{padding:5px 8px;border:1px solid #514781;border-radius:7px;color:#c9c1ff;font:10px 'DM Mono'}
+.app-update-description,.app-update-footnote{display:block;color:#8d97a9;font-size:10px;line-height:1.6}
+.app-update-version-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #252d3b;color:#9ca5b5;font-size:11px}
+.app-update-version-row b{color:#e7eaf2;font:11px 'DM Mono'}
+.app-update-status{margin:11px 0;color:#a99cff;font-size:11px}
+.app-release-notes{margin:12px 0;color:#bfc6d4;font-size:11px;line-height:1.6}
+.app-release-notes ul{margin:6px 0 0;padding-left:18px}
+.app-update-check,.app-update-download{width:100%;min-height:39px;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #6558bd;border-radius:9px;background:#5145a6;color:white;font-size:11px;font-weight:600;text-decoration:none}
+.app-update-check:disabled{opacity:.65;cursor:wait}
+.app-update-footnote{margin-top:10px}
+.light .app-update-panel{background:#f7f7fc;border-color:#dfe2ec}
+.light .app-update-version-row{border-color:#e4e6ef;color:#626b7c}
+.light .app-update-version-row b{color:#252b39}
