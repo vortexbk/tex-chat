@@ -393,3 +393,15 @@ button:active:not(:disabled){transform:scale(.965)}
 .app-shell .sidebar .people-list{
   visibility:visible;
 }
+
+
+/* Unread message indicators and incoming message toast */
+.chat-item{position:relative}
+.unread-badge{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#8d7cf1;color:#fff;font:700 10px 'DM Mono';box-shadow:0 0 0 3px #8d7cf11c}
+.unread-toast{position:fixed;z-index:120;top:20px;right:22px;display:flex;align-items:center;gap:11px;width:min(340px,calc(100vw - 28px));padding:13px 14px;border:1px solid #514781;border-radius:13px;background:#171b29;color:#eef0f7;text-align:left;box-shadow:0 16px 48px #0008;animation:tex-modal-in .24s var(--motion-ease) both;cursor:pointer}
+.unread-toast-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#9b8cff;box-shadow:0 0 0 5px #9b8cff22}
+.unread-toast-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
+.unread-toast-copy b,.unread-toast-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.unread-toast-copy b{font-size:11px}.unread-toast-copy small{font-size:10px;color:#aab2c3}
+.light .unread-toast{background:#fff;color:#252b3b;border-color:#ded9ff;box-shadow:0 16px 48px #1d244022}.light .unread-toast-copy small{color:#687287}
+@media(max-width:560px){.unread-toast{top:12px;right:12px}}
