@@ -452,7 +452,7 @@ button:active:not(:disabled){transform:scale(.965)}
   .app-shell .sidebar .chat-item .avatar{width:30px;height:30px;border-radius:9px}
   .app-shell .sidebar .chat-meta{display:flex!important;min-width:0;max-width:92px}
   .app-shell .sidebar .chat-meta b,.app-shell .sidebar .chat-meta span{font-size:9px;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .app-shell .sidebar .people-heading,.app-shell .sidebar .people-list{display:none!important}
+  .app-shell .sidebar .people-heading{display:flex!important;margin:6px 3px 4px!important;font-size:8px}\n  .app-shell .sidebar .people-list{display:flex!important;flex-direction:row!important;gap:6px;overflow-x:auto;overflow-y:hidden;padding:0 0 4px;max-height:39px}\n  .app-shell .sidebar .people-list .person-item{display:flex!important;flex:0 0 auto;width:auto;height:30px;padding:3px 7px;font-size:9px}\n  .app-shell .sidebar .people-list .avatar{width:23px;height:23px}
   .app-shell .sidebar .side-bottom{display:flex;justify-content:flex-end;margin-top:0}
   .app-shell .sidebar .user-card{border:0;padding:2px 0;gap:7px}
   .app-shell .sidebar .user-meta{display:flex!important}
