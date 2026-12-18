@@ -106,7 +106,7 @@ export default function App() {
       setPeople((peopleRes.data || []).map(x => ({ uid: x.id, displayName: x.display_name, email: x.email || "", photoURL: x.avatar_url || "", online: Boolean(x.online) && !!x.last_seen && Date.now() - new Date(x.last_seen).getTime() < 75000, lastSeen: x.last_seen ? new Date(x.last_seen).getTime() : undefined })));
       const ids = (memberRes.data || []).map(x => x.conversation_id);
       if (ids.length) {
-        const { data: convs, error: convError } = await supabase!.from("conversations").select("*, conversation_members(user_id,role)").in("id", ids).order("updated_at", { ascending: false });
+        const { data: convs, error: convError } = await supabase!.from("conversations").select("*, conversation_members(user_id,role,cleared_at)").in("id", ids).order("updated_at", { ascending: false });
         if (convError) setError(convError.message);
         setChats((convs || []).map(c => { const ownMembership = (c.conversation_members || []).find((m: {user_id:string}) => m.user_id === user.id); return { id: c.id, title: c.title, members: (c.conversation_members || []).map((m: {user_id:string}) => m.user_id), memberRoles: Object.fromEntries((c.conversation_members || []).map((m: {user_id:string;role?: "owner" | "admin" | "member"}) => [m.user_id, m.role || "member"])), isGroup: c.is_group, lastMessage: c.last_message || "", updatedAt: new Date(c.updated_at).getTime(), clearedAt: ownMembership?.cleared_at || null }; }));
         const { data: unreadMessages } = await supabase!.from("messages").select("id,conversation_id").in("conversation_id", ids).neq("sender_id", user.id);
