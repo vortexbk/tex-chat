@@ -405,3 +405,28 @@ button:active:not(:disabled){transform:scale(.965)}
 .unread-toast-copy b{font-size:11px}.unread-toast-copy small{font-size:10px;color:#aab2c3}
 .light .unread-toast{background:#fff;color:#252b3b;border-color:#ded9ff;box-shadow:0 16px 48px #1d244022}.light .unread-toast-copy small{color:#687287}
 @media(max-width:560px){.unread-toast{top:12px;right:12px}}
+
+
+/* Destructive conversation actions */
+.danger-menu-item,
+.delete-group-detail {
+  color: #ff777f !important;
+}
+.danger-menu-item:hover,
+.delete-group-detail:hover {
+  background: rgba(255, 92, 104, 0.12) !important;
+}
+.delete-group-detail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 92, 104, 0.25);
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
