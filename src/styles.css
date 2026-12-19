@@ -1266,3 +1266,39 @@ html body .app-shell:not(.light){color-scheme:dark!important}
  html body .profile-page .profile-redesign-header h2{font-size:26px!important}
  html body .screen-theme-toggle{top:14px!important;right:14px!important}
 }
+
+
+/* Header profile shortcut: compact avatar-based entry on desktop and mobile */
+html body .top-actions .profile-entry-btn{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ gap:9px!important;height:40px!important;padding:0 14px 0 7px!important;
+ border:1px solid #cfe3d4!important;border-radius:999px!important;
+ background:#f3faf4!important;color:#087e5b!important;
+ font:600 12px Manrope,sans-serif!important;letter-spacing:.1px!important;
+ box-shadow:0 2px 8px #174a2c0a!important;cursor:pointer!important;
+}
+html body .top-actions .profile-entry-btn:hover{
+ background:#e6f5e9!important;border-color:#9fcfb0!important;
+}
+html body .top-actions .profile-entry-btn .top-profile-avatar{
+ width:27px!important;height:27px!important;border-radius:50%!important;
+ display:grid!important;place-items:center!important;overflow:hidden!important;
+ background:#d9f1df!important;color:#087e5b!important;
+ font:700 10px Manrope,sans-serif!important;
+}
+html body .top-actions .profile-entry-btn .top-profile-avatar img{
+ width:100%!important;height:100%!important;object-fit:cover!important;
+}
+html body .app-shell:not(.light) .top-actions .profile-entry-btn{
+ background:#17271d!important;border-color:#31513a!important;color:#b9ebca!important;
+}
+html body .app-shell:not(.light) .top-actions .profile-entry-btn .top-profile-avatar{
+ background:#254331!important;color:#b9ebca!important;
+}
+@media(max-width:650px){
+ html body .top-actions .profile-entry-btn{
+  width:38px!important;height:38px!important;padding:0!important;
+  gap:0!important;border-radius:50%!important;
+ }
+ html body .top-actions .profile-entry-btn>span:last-child{display:none!important}
+}
