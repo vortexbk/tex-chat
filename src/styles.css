@@ -578,3 +578,24 @@ button:active:not(:disabled){transform:scale(.965)}
   .app-shell.ai-open .tex-ai-workspace{display:flex!important;flex:1;min-height:0}
   .app-shell:not(.chat-open):not(.ai-open)>.sidebar{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
 }
+
+
+/* Account privacy and chat request controls */
+.privacy-setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:8px 0 14px;padding:13px;border:1px solid var(--line,#30394b);border-radius:10px;background:var(--panel,#111723)}
+.privacy-setting-row>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.privacy-setting-row b{font-size:12px;color:var(--text,#edf0f7)}
+.privacy-setting-row span{font-size:10px;line-height:1.5;color:var(--muted,#8d97a9)}
+.privacy-select{width:112px;flex:0 0 112px;margin:0}
+.request-inbox-trigger{display:flex;align-items:center;gap:9px;width:100%;min-height:42px;margin:16px 0 10px;padding:0 12px;border:1px solid var(--line,#30394b);border-radius:9px;background:var(--panel,#111723);color:var(--text,#edf0f7);font-size:12px;text-align:left}
+.request-inbox-trigger span{display:grid;place-items:center;min-width:21px;height:21px;margin-left:auto;padding:0 5px;border-radius:20px;background:#5145a6;color:#fff;font-size:10px}
+.request-count-label{display:block;margin-top:5px;color:var(--muted,#8d97a9);font-size:10px}
+.request-person{display:flex;align-items:center;gap:9px;padding:11px 0;border-bottom:1px solid var(--line,#30394b)}
+.request-person-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.request-person-info b{font-size:12px;color:var(--text,#edf0f7)}
+.request-person-info span{overflow:hidden;color:var(--muted,#8d97a9);font-size:10px;text-overflow:ellipsis}
+.request-accept,.request-decline{min-height:32px;padding:0 10px;border:1px solid #5145a6;border-radius:7px;background:#5145a6;color:#fff;font-size:10px;font-weight:700}
+.request-decline{border-color:var(--line,#30394b);background:transparent;color:var(--text,#edf0f7)}
+.request-accept:disabled,.request-decline:disabled{opacity:.5}
+.light .privacy-setting-row,.light .request-inbox-trigger{background:#f7f7fc;border-color:#dfe2ec}
+.light .privacy-setting-row b,.light .request-inbox-trigger{color:#252b39}
+.light .privacy-setting-row span,.light .request-count-label{color:#626b7c}
