@@ -51,7 +51,7 @@ create or replace function public.respond_to_chat_request(
 returns uuid
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public, auth
 as $$
 declare
   request_row public.chat_requests%rowtype;
@@ -101,5 +101,8 @@ begin
 end;
 $$;
 
-revoke all on function public.respond_to_chat_request(uuid, boolean) from public;
+revoke all on function public.respond_to_chat_request(uuid, boolean) from public, anon;
 grant execute on function public.respond_to_chat_request(uuid, boolean) to authenticated;
+
+grant select, insert, update, delete on public.chat_requests to authenticated;
+notify pgrst, 'reload schema';
