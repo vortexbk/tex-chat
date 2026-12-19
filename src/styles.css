@@ -599,3 +599,137 @@ button:active:not(:disabled){transform:scale(.965)}
 .light .privacy-setting-row,.light .request-inbox-trigger{background:#f7f7fc;border-color:#dfe2ec}
 .light .privacy-setting-row b,.light .request-inbox-trigger{color:#252b39}
 .light .privacy-setting-row span,.light .request-count-label{color:#626b7c}
+
+
+/* VORTEX / TEX CHAT: shared WhatsApp-inspired palette for web and mobile */
+:root{color-scheme:light;--tex-green:#087e5b;--tex-green-deep:#075b47;--tex-mint:#d9f4e4;--tex-cream:#f4f1e7;--tex-paper:#fff;--tex-ink:#183129;--tex-muted:#66776e;--tex-line:#dce8df;--tex-soft:#edf6f0}
+body{background:#e7f0e9;color:var(--tex-ink)}
+.app-shell,.app-shell.light,.app-shell:not(.light){background:#e7f0e9!important;color:var(--tex-ink)!important;--panel:#fff;--panel2:#edf6f0;--line:#dce8df;--muted:#66776e;--text:#183129;--accent:#087e5b}
+.app-shell>.sidebar{width:320px;min-width:280px;background:#fff!important;color:var(--tex-ink)!important;border-right:1px solid var(--tex-line)!important}
+.app-shell .side-brand b,.app-shell .chat-meta b,.app-shell .user-meta b{color:var(--tex-ink)!important}
+.app-shell .brand-mark{background:var(--tex-green)!important;box-shadow:none!important;color:#fff}
+.app-shell .brand-mark.small{border-radius:12px}
+.app-shell .side-brand small,.app-shell .workspace-label,.app-shell .section-heading,.app-shell .eyebrow,.app-shell .composer-hint,.app-shell .login-bottom{color:#75867d!important}
+.app-shell .workspace-label span{color:var(--tex-green)!important}
+.app-shell .side-search,.app-shell .modal-search{background:#f1f6f2!important;border-color:var(--tex-line)!important;color:var(--tex-muted)}
+.app-shell .side-search input,.app-shell .modal-search input{color:var(--tex-ink)!important}
+.app-shell .side-search kbd{border-color:#d8e5dc;color:#718178}
+.app-shell .section-heading{margin-top:24px}
+.app-shell .icon-btn{color:#61756a}
+.app-shell .icon-btn:hover{background:#eaf5ed!important;color:var(--tex-green)!important}
+.app-shell .chat-item{border-radius:12px;color:var(--tex-ink);transition:background .16s}
+.app-shell .chat-item:hover,.app-shell .chat-item.selected{background:#e7f5eb!important}
+.app-shell .avatar{border-radius:50%;background:#dcece2;color:#286148;box-shadow:none}
+.app-shell .person-item{color:#42584c}
+.app-shell .person-item:hover{background:#eef7f0}
+.app-shell .person-item i,.app-shell .status-pill i,.app-shell .conversation-header p i,.app-shell .art-footer i{background:#18a66c;box-shadow:none}
+.app-shell .user-card{border-color:var(--tex-line)}
+.app-shell .user-meta span{color:var(--tex-green)}
+.app-shell .profile-edit-trigger{color:var(--tex-green)}
+.app-shell .main-panel{background:var(--tex-cream)!important}
+.app-shell .topbar{background:#fff!important;border-color:var(--tex-line)!important}
+.app-shell .breadcrumb{color:#738278}
+.app-shell .breadcrumb b{color:var(--tex-ink)!important}
+.app-shell .breadcrumb span{color:#a5b2a9}
+.app-shell .status-pill{background:#f2f8f3;border-color:#dce9df;color:#557063}
+.app-shell .conversation-header{background:#fff!important;border-color:var(--tex-line)!important}
+.app-shell .conversation-header h2{color:var(--tex-ink)!important}
+.app-shell .conversation-header p{color:#728278}
+.app-shell .message-area{background-color:var(--tex-cream)!important;background-image:url('/media/chat-doodles.svg')!important;background-repeat:repeat!important;background-size:328px 246px!important}
+.app-shell .message-bubble{background:#fff!important;border:1px solid #e8e7dd!important;color:var(--tex-ink)!important;border-radius:5px 16px 16px 16px;box-shadow:0 2px 6px #334b3510}
+.app-shell .mine .message-bubble{background:#d9f4d0!important;border-color:#cce8c4!important;color:#183129!important;border-radius:16px 5px 16px 16px}
+.app-shell .sender-name{color:var(--tex-green)!important}
+.app-shell .message-time{color:#75847b!important}
+.app-shell .read-receipt,.app-shell .read-receipt.seen{color:#168b68!important}
+.app-shell .composer-wrap{background:transparent}
+.app-shell .composer{background:#fff!important;border-color:#dce8df!important;box-shadow:0 2px 9px #334b350c}
+.app-shell .composer input{color:var(--tex-ink)!important}
+.app-shell .composer input::placeholder{color:#8b9990!important}
+.app-shell .send-btn,.app-shell .primary-button,.app-shell .create-group-btn{background:var(--tex-green)!important;color:#fff!important;box-shadow:none!important}
+.app-shell .send-btn:hover,.app-shell .primary-button:hover,.app-shell .create-group-btn:hover:not(:disabled){background:var(--tex-green-deep)!important;filter:none;transform:translateY(-1px)}
+.app-shell .welcome-panel{background:var(--tex-cream)!important}
+.app-shell .welcome-grid{opacity:.22;background-image:url('/media/chat-doodles.svg');background-size:328px 246px;mask-image:none}
+.app-shell .welcome-content{background:#fff;border:1px solid var(--tex-line);border-radius:22px;box-shadow:0 12px 40px #28463412}
+.app-shell .welcome-icon,.app-shell .first-icon,.app-shell .mini-mark{background:#e5f5ea!important;border-color:#d3e9d9!important;color:var(--tex-green)!important}
+.app-shell .welcome-content h1,.app-shell .first-message h3{color:var(--tex-ink)!important}
+.app-shell .welcome-content h1 em,.app-shell .welcome-content .eyebrow{color:var(--tex-green)!important}
+.app-shell .welcome-content>p:not(.eyebrow){color:#6c7d73!important}
+.app-shell .welcome-note{color:#738278}
+.app-shell .welcome-note svg{color:var(--tex-green)}
+.app-shell .people-modal{background:#fff!important;border:1px solid var(--tex-line)!important;color:var(--tex-ink)!important;box-shadow:0 25px 90px #18312924}
+.app-shell .modal-head h2,.app-shell .modal-people>button,.app-shell .modal-people b,.app-shell .group-person b,.app-shell .profile-preview b,.app-shell .app-update-heading h3{color:var(--tex-ink)!important}
+.app-shell .modal-head .eyebrow{color:var(--tex-green)!important}
+.app-shell .modal-people>button{border-color:var(--tex-line)}
+.app-shell .modal-people span,.app-shell .profile-preview span{color:var(--tex-muted)!important}
+.app-shell .group-name-input{background:#f7faf7!important;border-color:var(--tex-line)!important;color:var(--tex-ink)!important}
+.app-shell .group-name-input:focus{border-color:var(--tex-green)!important;box-shadow:0 0 0 3px #087e5b18}
+.app-shell .group-label{color:#718278!important}
+.app-shell .create-group-btn{border-radius:10px}
+.app-shell .app-update-panel,.app-shell .privacy-setting-row,.app-shell .request-inbox-trigger{background:#f7faf7!important;border-color:var(--tex-line)!important}
+.app-shell .app-update-version-row{border-color:var(--tex-line);color:var(--tex-muted)}
+.app-shell .app-update-version-row b,.app-shell .privacy-setting-row b,.app-shell .request-inbox-trigger{color:var(--tex-ink)!important}
+.app-shell .app-update-description,.app-shell .app-update-footnote,.app-shell .app-update-version-row span,.app-shell .privacy-setting-row span{color:var(--tex-muted)!important}
+.app-shell .app-version-tag{border-color:#cde5d5;color:var(--tex-green)}
+.app-shell .app-update-check,.app-shell .app-update-download,.app-shell .request-accept{background:var(--tex-green)!important;border-color:var(--tex-green)!important;color:#fff!important}
+.app-shell .request-decline{background:#fff;border-color:var(--tex-line);color:var(--tex-ink)}
+.app-shell .request-inbox-trigger span,.app-shell .unread-badge{background:var(--tex-green)!important;color:#fff!important;box-shadow:none}
+.app-shell .request-person,.app-shell .group-person{border-color:var(--tex-line)}
+.app-shell .privacy-select{background:#fff!important}
+.app-shell .profile-signout{color:#64766c}
+.app-shell .profile-signout:hover{color:#bd4c4c}
+.app-shell .toast-error{background:#fff4f2;border-color:#f0c8c1;color:#9c3f38}
+.app-shell .unread-toast{background:#fff;border-color:var(--tex-line);color:var(--tex-ink);box-shadow:0 16px 48px #18312920}
+.app-shell .unread-toast-copy small{color:var(--tex-muted)}
+.app-shell .unread-toast-dot{background:var(--tex-green);box-shadow:0 0 0 5px #087e5b18}
+.app-shell .pinned-message-banner{background:#edf7ef;border-color:#d2e8d7;color:var(--tex-green)}
+.app-shell .pinned-message-banner span{color:#53695d}
+.app-shell .forward-preview{background:#f3f8f4;border-color:#d8e7dc;border-left-color:var(--tex-green);color:var(--tex-ink)}
+.app-shell .modal-backdrop{background:#17372c66;backdrop-filter:blur(4px)}
+.app-shell .chat-menu,.app-shell .message-search,.app-shell .emoji-picker{background:#fff!important;border-color:var(--tex-line)!important;color:var(--tex-ink)!important}
+.app-shell .chat-menu button,.app-shell .message-reply-btn{color:#53675c}
+.app-shell .chat-menu button:hover,.app-shell .message-reply-btn:hover{background:#edf6ef;color:var(--tex-green)}
+.app-shell .reaction-chip{background:#fff;border-color:var(--tex-line);color:var(--tex-ink)}
+.app-shell .login-screen{background:#e7f0e9!important;color:var(--tex-ink)!important}
+.app-shell .login-art{background:radial-gradient(ellipse at 65% 35%,#d8eee0 0%,#edf5ee 45%,#e7f0e9 80%)!important}
+.app-shell .login-panel{background:#fff!important}
+.app-shell .login-content h2{color:var(--tex-ink)!important}
+.app-shell .login-content h2 em,.app-shell .login-content .eyebrow{color:var(--tex-green)!important}
+.app-shell .login-content>.muted,.app-shell .terms,.app-shell .login-bottom{color:#718278!important}
+.app-shell .google-button{background:#f7faf7!important;border-color:var(--tex-line)!important;color:var(--tex-ink)!important}
+.app-shell .google-button:hover{background:#edf6ef!important;border-color:#bcd9c6!important}
+.app-shell .setup-screen,.app-shell .loading-screen{background:#e7f0e9!important;color:var(--tex-ink)!important}
+.app-shell .setup-card{background:#fff;border-color:var(--tex-line);color:var(--tex-ink)}
+.app-shell .setup-card ol,.app-shell .setup-screen small{color:var(--tex-muted)}
+.app-shell .setup-screen code,.app-shell .setup-card a{color:var(--tex-green)}
+.app-shell button[aria-label="Toggle theme"]{display:none!important}
+
+/* Responsive layout keeps the exact same green, mint and cream palette */
+@media(max-width:560px){
+  .app-shell,.app-shell.light,.app-shell:not(.light){background:#fff!important;color:var(--tex-ink)!important}
+  .app-shell .mobile-home-header{background:var(--tex-green)!important;color:#fff!important}
+  .app-shell .mobile-brand{color:#fff!important}
+  .app-shell .sidebar,.app-shell:not(.light)>.sidebar{background:#fff!important;color:var(--tex-ink)!important}
+  .app-shell .sidebar .side-search{background:#f1f6f2!important;border-color:#e3ece5!important}
+  .app-shell .mobile-filter-row,.app-shell:not(.light) .mobile-filter-row{background:#fff!important}
+  .app-shell .mobile-filter-row button,.app-shell:not(.light) .mobile-filter-row button{background:#f0f4f1!important;color:#52665a!important}
+  .app-shell .mobile-filter-row button.active,.app-shell:not(.light) .mobile-filter-row button.active{background:#d9f4e4!important;color:var(--tex-green)!important}
+  .app-shell .sidebar .chat-item{background:#fff!important;border-bottom-color:#edf1ed!important}
+  .app-shell .sidebar .chat-item.selected{background:#eaf6ee!important}
+  .app-shell .sidebar .chat-meta b{color:var(--tex-ink)!important}
+  .app-shell .sidebar .chat-meta span{color:#718278!important}
+  .app-shell:not(.light).chat-open>.main-panel,.app-shell.chat-open>.main-panel{background:var(--tex-cream)!important}
+  .app-shell.chat-open .conversation-header{background:var(--tex-green)!important;color:#fff!important}
+  .app-shell.chat-open .conversation-header h2,.app-shell.chat-open .conversation-header p,.app-shell.chat-open .conversation-header .icon-btn{color:#fff!important}
+  .app-shell.chat-open .message-area{background-color:var(--tex-cream)!important;background-image:url('/media/chat-doodles.svg')!important;background-size:328px 246px!important}
+  .app-shell.chat-open .composer-wrap{background:#fff!important}
+  .app-shell .mobile-bottom-nav,.app-shell:not(.light) .mobile-bottom-nav{background:#fff!important;border-top-color:var(--tex-line)!important}
+  .app-shell .mobile-bottom-nav button,.app-shell:not(.light) .mobile-bottom-nav button{color:#718278!important}
+  .app-shell .mobile-bottom-nav button.active,.app-shell:not(.light) .mobile-bottom-nav button.active{color:var(--tex-green)!important}
+  .app-shell .mobile-bottom-nav button.active svg{color:var(--tex-green)!important}
+  .app-shell.ai-open>.main-panel{background:#f4f8f4!important}
+  .app-shell.ai-open .topbar{background:#fff!important}
+  .app-shell .people-modal{background:#fff!important}
+}
+@media(min-width:561px){
+  .app-shell>.sidebar{width:320px!important;min-width:280px!important}
+}
