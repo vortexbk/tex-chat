@@ -854,3 +854,131 @@ body{background:#e7f0e9;color:var(--tex-ink)}
  .app-shell.ai-open .tex-ai-composer{margin-top:9px}
  .app-shell .moments-modal,.app-shell .moment-compose-modal{background:#fff!important}
 }
+
+
+/* Profile modal: explicit final overrides for the full WhatsApp palette */
+html body .app-shell .modal-backdrop>.people-modal.profile-modal{
+  background:#ffffff!important;color:#183129!important;border:1px solid #dce8df!important;
+  box-shadow:0 24px 80px #17372c25!important;border-radius:18px!important
+}
+html body .app-shell .profile-modal .modal-head{
+  border-bottom:1px solid #e4eee6!important;padding-bottom:14px!important;margin-bottom:10px!important
+}
+html body .app-shell .profile-modal .modal-head h2,
+html body .app-shell .profile-modal .modal-head h3{
+  color:#183129!important
+}
+html body .app-shell .profile-modal .modal-head .eyebrow{
+  color:#087e5b!important;letter-spacing:1.4px!important
+}
+html body .app-shell .profile-modal .icon-btn{
+  color:#587164!important;background:#f1f7f2!important;border:1px solid #e0ebe3!important
+}
+html body .app-shell .profile-modal .profile-preview{
+  background:#f5faf6!important;border:1px solid #e2eee5!important;border-radius:13px!important;
+  padding:13px!important;margin:12px 0 18px!important
+}
+html body .app-shell .profile-modal .profile-preview b{
+  color:#183129!important;font-size:12px!important
+}
+html body .app-shell .profile-modal .profile-preview span{
+  color:#718278!important
+}
+html body .app-shell .profile-modal .profile-large{
+  background:#d9f4e4!important;color:#087e5b!important;border:2px solid #c6e7d1!important
+}
+html body .app-shell .profile-modal .group-label{
+  display:block!important;color:#587365!important;font-size:10px!important;font-weight:700!important;
+  letter-spacing:1px!important;margin:15px 0 7px!important
+}
+html body .app-shell .profile-modal input.group-name-input,
+html body .app-shell .profile-modal textarea.group-name-input,
+html body .app-shell .profile-modal select.group-name-input{
+  width:100%!important;background:#f7faf7!important;color:#183129!important;
+  border:1px solid #dce8df!important;border-radius:10px!important;outline:none!important;
+  padding:11px 12px!important;box-shadow:none!important
+}
+html body .app-shell .profile-modal input.group-name-input:focus,
+html body .app-shell .profile-modal textarea.group-name-input:focus,
+html body .app-shell .profile-modal select.group-name-input:focus{
+  border-color:#087e5b!important;box-shadow:0 0 0 3px #087e5b18!important
+}
+html body .app-shell .profile-modal .group-name-input::placeholder{
+  color:#91a097!important
+}
+html body .app-shell .profile-modal .profile-about{
+  min-height:82px!important;resize:vertical!important
+}
+html body .app-shell .profile-modal .request-inbox-trigger{
+  width:100%!important;min-height:44px!important;display:flex!important;align-items:center!important;
+  gap:10px!important;padding:10px 12px!important;margin:16px 0 8px!important;
+  background:#eaf6ee!important;border:1px solid #cfe5d5!important;border-radius:10px!important;
+  color:#075b47!important;font-weight:650!important
+}
+html body .app-shell .profile-modal .request-inbox-trigger span{
+  margin-left:auto!important;background:#087e5b!important;color:#fff!important;
+  border-radius:20px!important;min-width:22px!important;padding:3px 7px!important;text-align:center!important
+}
+html body .app-shell .profile-modal .privacy-setting-row{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;
+  padding:12px!important;background:#f3f8f4!important;border:1px solid #dce8df!important;
+  border-radius:11px!important
+}
+html body .app-shell .profile-modal .privacy-setting-row b{
+  display:block!important;color:#183129!important;font-size:12px!important
+}
+html body .app-shell .profile-modal .privacy-setting-row span{
+  display:block!important;color:#718278!important;font-size:10px!important;line-height:1.5!important
+}
+html body .app-shell .profile-modal .privacy-select{
+  width:auto!important;min-width:104px!important;background:#fff!important;color:#075b47!important;
+  border:1px solid #cfe5d5!important;padding:8px 10px!important
+}
+html body .app-shell .profile-modal .create-group-btn{
+  min-height:44px!important;margin-top:17px!important;border:0!important;border-radius:10px!important;
+  background:#087e5b!important;color:#fff!important;box-shadow:none!important
+}
+html body .app-shell .profile-modal .create-group-btn:hover{
+  background:#075b47!important
+}
+html body .app-shell .profile-modal .app-update-panel{
+  background:#f5faf6!important;border:1px solid #dce8df!important;border-radius:13px!important;padding:15px!important
+}
+html body .app-shell .profile-modal .app-update-heading h3{
+  color:#183129!important
+}
+html body .app-shell .profile-modal .app-update-heading .eyebrow{
+  color:#087e5b!important
+}
+html body .app-shell .profile-modal .app-version-tag{
+  background:#e4f4e9!important;border:1px solid #cfe5d5!important;color:#087e5b!important
+}
+html body .app-shell .profile-modal .app-update-description,
+html body .app-shell .profile-modal .app-update-footnote,
+html body .app-shell .profile-modal .app-update-version-row{
+  color:#718278!important
+}
+html body .app-shell .profile-modal .app-update-version-row{
+  border-color:#dce8df!important
+}
+html body .app-shell .profile-modal .app-update-version-row b{
+  color:#183129!important
+}
+html body .app-shell .profile-modal .app-update-check,
+html body .app-shell .profile-modal .app-update-download{
+  background:#087e5b!important;border:1px solid #087e5b!important;color:#fff!important
+}
+html body .app-shell .profile-modal .profile-signout{
+  color:#718278!important;border-top:1px solid #e5eee7!important;margin-top:16px!important
+}
+html body .app-shell .profile-modal .profile-signout:hover{
+  background:#fff4f2!important;color:#a54b43!important
+}
+@media(max-width:560px){
+ html body .app-shell .modal-backdrop>.people-modal.profile-modal{
+  background:#fff!important;border-radius:20px 20px 0 0!important;
+  max-height:92dvh!important;padding:20px 16px max(20px,env(safe-area-inset-bottom))!important
+ }
+ html body .app-shell .profile-modal .privacy-setting-row{align-items:flex-start!important;flex-direction:column!important}
+ html body .app-shell .profile-modal .privacy-select{width:100%!important}
+}
