@@ -1145,3 +1145,124 @@ html body .app-shell .profile-redesign .profile-signout{
  html body .app-shell .profile-redesign .profile-identity-card{padding:15px!important}
  html body .app-shell .profile-redesign .profile-section-card{padding:16px!important}
 }
+
+
+/* Profile is now a dedicated account page, with both themes supported */
+html body .profile-page-overlay{
+ position:fixed!important;inset:0!important;z-index:120!important;
+ display:grid!important;place-items:center!important;padding:24px!important;
+ background:#07130ee8!important;backdrop-filter:blur(12px)!important;
+}
+html body .profile-page{
+ width:min(920px,100%)!important;max-width:920px!important;
+ max-height:min(94dvh,1040px)!important;overflow-y:auto!important;
+ padding:34px!important;gap:20px!important;border-radius:25px!important;
+ box-shadow:0 30px 100px #0007!important;
+}
+html body .profile-page .profile-redesign-header h2{font-size:32px!important}
+html body .profile-page .profile-identity-card{padding:24px!important}
+html body .profile-page .profile-section-card{padding:22px!important}
+html body .profile-page .profile-two-fields{grid-template-columns:1fr 1fr!important}
+html body .app-shell.light .profile-page{
+ background:#f2f7f2!important;color:#183129!important;border:1px solid #cfe2d3!important;
+}
+html body .app-shell:not(.light) .profile-page{
+ background:#111a17!important;color:#eaf5ed!important;border:1px solid #2d493a!important;
+}
+html body .app-shell:not(.light) .profile-page .profile-redesign-header h2,
+html body .app-shell:not(.light) .profile-page .profile-section-heading b,
+html body .app-shell:not(.light) .profile-page .profile-identity-copy b,
+html body .app-shell:not(.light) .profile-page .privacy-setting-row b,
+html body .app-shell:not(.light) .profile-page .app-update-heading h3{
+ color:#eaf5ed!important;
+}
+html body .app-shell:not(.light) .profile-page .profile-redesign-header>div>span,
+html body .app-shell:not(.light) .profile-page .profile-section-heading span,
+html body .app-shell:not(.light) .profile-page .profile-identity-copy span,
+html body .app-shell:not(.light) .profile-page .profile-identity-copy small,
+html body .app-shell:not(.light) .profile-page .app-update-description,
+html body .app-shell:not(.light) .profile-page .app-update-footnote,
+html body .app-shell:not(.light) .profile-page .app-update-version-row{
+ color:#a4b9aa!important;
+}
+html body .app-shell:not(.light) .profile-page .profile-identity-card{
+ background:#1b3025!important;border-color:#315640!important;
+}
+html body .app-shell:not(.light) .profile-page .profile-section-card,
+html body .app-shell:not(.light) .profile-page .app-update-panel{
+ background:#17231c!important;border-color:#2a4332!important;
+}
+html body .app-shell:not(.light) .profile-page .group-name-input{
+ background:#101a14!important;color:#eaf5ed!important;border-color:#35513d!important;
+}
+html body .app-shell:not(.light) .profile-page .privacy-setting-row{
+ background:#1b3025!important;border-color:#315640!important;
+}
+html body .app-shell:not(.light) .profile-page .privacy-select{
+ background:#101a14!important;color:#eaf5ed!important;border-color:#35513d!important;
+}
+html body .app-shell:not(.light) .profile-page .profile-signout{
+ background:#201b1a!important;border-color:#49312e!important;color:#f0a39a!important;
+}
+html body .app-shell:not(.light) .profile-page .app-version-tag{
+ background:#1b3025!important;border-color:#315640!important;color:#8fe0ad!important;
+}
+html body .app-shell:not(.light) .profile-page .app-update-version-row{border-color:#2a4332!important}
+html body .app-shell:not(.light) .profile-page .app-update-version-row b{color:#eaf5ed!important}
+html body .app-shell:not(.light) .profile-page .profile-redesign-header .icon-btn{
+ color:#d4e6d9!important;background:#203329!important;
+}
+html body .app-shell:not(.light) .profile-page .request-inbox-trigger{
+ background:#1b3025!important;border-color:#315640!important;color:#b9ebca!important;
+}
+html body .app-shell:not(.light) .profile-page .request-trigger-copy b{color:#b9ebca!important}
+html body .app-shell:not(.light) .profile-page .request-trigger-copy small{color:#a4b9aa!important}
+html body .screen-theme-toggle{
+ position:absolute!important;top:22px!important;right:22px!important;z-index:5!important;
+ width:42px!important;height:42px!important;display:grid!important;place-items:center!important;
+ border:1px solid #b8d5c0!important;border-radius:50%!important;
+ background:#ffffffd9!important;color:#087e5b!important;cursor:pointer!important;
+ box-shadow:0 5px 20px #123b2515!important;
+}
+html body .login-top-actions{display:flex!important;align-items:center!important;gap:14px!important}
+html body .login-theme-toggle{position:static!important;width:36px!important;height:36px!important}
+html body .intro-screen:not(.light){
+ background:radial-gradient(ellipse at 50% 38%,#183d2c 0%,#0e1c15 48%,#08110c 100%)!important;
+ color:#eaf5ed!important;
+}
+html body .intro-screen:not(.light):before{
+ background-image:linear-gradient(#b4e2c01a 1px,transparent 1px),linear-gradient(90deg,#b4e2c01a 1px,transparent 1px)!important;
+}
+html body .intro-screen:not(.light) .intro-content h1{color:#eaf5ed!important}
+html body .intro-screen:not(.light) .intro-subtitle,
+html body .intro-screen:not(.light) .intro-loading-label,
+html body .intro-screen:not(.light) .intro-footer{color:#9bb6a3!important}
+html body .intro-screen:not(.light) .intro-orbit{border-color:#9be0b333!important}
+html body .login-screen:not(.light){
+ background:#0b1510!important;color:#eaf5ed!important;
+}
+html body .login-screen:not(.light) .login-panel{background:#101b14!important;color:#eaf5ed!important}
+html body .login-screen:not(.light) .login-top,
+html body .login-screen:not(.light) .login-bottom{color:#a4b9aa!important}
+html body .login-screen:not(.light) .login-content h2{color:#eaf5ed!important}
+html body .login-screen:not(.light) .login-content>.muted{color:#a4b9aa!important}
+html body .login-screen:not(.light) .login-panel input.group-name-input{
+ background:#17251b!important;color:#eaf5ed!important;border-color:#35513d!important;
+}
+html body .login-screen:not(.light) .login-panel .terms{color:#91a798!important}
+html body .login-screen:not(.light) .login-panel .login-bottom{border-color:#2a4332!important}
+html body .login-screen.light .screen-theme-toggle,
+html body .intro-screen.light .screen-theme-toggle{background:#ffffffd9!important;color:#087e5b!important}
+html body .login-screen:not(.light) .screen-theme-toggle,
+html body .intro-screen:not(.light) .screen-theme-toggle{
+ background:#17251bdd!important;color:#b9ebca!important;border-color:#35513d!important;
+}
+html body .app-shell.light{color-scheme:light!important}
+html body .app-shell:not(.light){color-scheme:dark!important}
+@media(max-width:650px){
+ html body .profile-page-overlay{padding:0!important;place-items:end center!important}
+ html body .profile-page{width:100%!important;max-width:none!important;max-height:96dvh!important;border-radius:24px 24px 0 0!important;padding:24px 17px max(22px,env(safe-area-inset-bottom))!important}
+ html body .profile-page .profile-two-fields{grid-template-columns:1fr!important}
+ html body .profile-page .profile-redesign-header h2{font-size:26px!important}
+ html body .screen-theme-toggle{top:14px!important;right:14px!important}
+}
