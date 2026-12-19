@@ -982,3 +982,37 @@ html body .app-shell .profile-modal .profile-signout:hover{
  html body .app-shell .profile-modal .privacy-setting-row{align-items:flex-start!important;flex-direction:column!important}
  html body .app-shell .profile-modal .privacy-select{width:100%!important}
 }
+
+/* Profile redesign v2: structured account page, not just a recolour */
+html body .app-shell .profile-redesign{width:min(590px,calc(100vw - 32px))!important;max-width:590px!important;max-height:min(90dvh,900px)!important;overflow-y:auto!important;padding:24px!important;display:flex!important;flex-direction:column!important;gap:15px!important;background:#f7faf7!important;color:#183129!important;border:1px solid #dce8df!important;border-radius:22px!important}
+.profile-redesign .profile-redesign-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:2px 1px 6px}
+.profile-redesign .profile-redesign-header h2{font-size:25px!important;letter-spacing:-.7px!important;margin:3px 0 5px!important;color:#183129!important}
+.profile-redesign .profile-redesign-header>div>span{font-size:12px;color:#718278}
+.profile-redesign .profile-redesign-header .eyebrow{font-size:9px;font-weight:800;letter-spacing:1.6px;color:#087e5b;margin:0}
+.profile-redesign .profile-identity-card{display:flex;align-items:center;gap:15px;padding:17px;background:#eaf5ed;border:1px solid #d5e8d9;border-radius:16px}
+.profile-redesign .profile-identity-card .profile-large{width:62px;height:62px;flex:0 0 62px;font-size:21px}
+.profile-redesign .profile-identity-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.profile-redesign .profile-identity-copy b{font-size:14px;color:#183129}
+.profile-redesign .profile-identity-copy span{font-size:11px;color:#61766a;overflow-wrap:anywhere}
+.profile-redesign .profile-identity-copy small{font-size:10px;color:#087e5b}
+.profile-redesign .profile-online-tag{font-size:10px;color:#087e5b;background:#fff;padding:6px 9px;border-radius:20px;white-space:nowrap}
+.profile-redesign .profile-online-tag i{display:inline-block;width:6px;height:6px;background:#18a66c;border-radius:50%;margin-right:5px}
+.profile-redesign .profile-section-card{padding:17px;background:#fff;border:1px solid #e0eae2;border-radius:16px}
+.profile-redesign .profile-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+.profile-redesign .profile-section-heading b{display:block;font-size:13px;color:#183129}
+.profile-redesign .profile-section-heading span{display:block;font-size:10px;color:#819087;margin-top:4px}
+.profile-redesign .profile-section-heading>svg{color:#087e5b}
+.profile-redesign .profile-two-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.profile-redesign .group-label{font-size:9px!important;letter-spacing:1px!important;margin:13px 0 6px!important}
+.profile-redesign .group-name-input{font-size:12px!important;min-height:41px!important}
+.profile-redesign .profile-about{min-height:41px!important}
+.profile-redesign .profile-save-btn{width:100%;margin-top:16px!important}
+.profile-redesign .privacy-setting-row{margin-top:3px}
+.profile-redesign .request-inbox-trigger{margin:12px 0 0!important}
+.profile-redesign .request-trigger-copy{display:flex;flex:1;flex-direction:column;gap:3px;text-align:left}
+.profile-redesign .request-trigger-copy b{font-size:12px;color:#075b47}
+.profile-redesign .request-trigger-copy small{font-size:10px;color:#718278}
+.profile-redesign .request-count{margin-left:auto!important}
+.profile-redesign .app-update-panel{margin:0!important}
+.profile-redesign .profile-signout{padding:13px!important;border:1px solid #f0dfdc!important;border-radius:12px!important;background:#fff!important;color:#a54b43!important;justify-content:center}
+@media(max-width:560px){html body .app-shell .profile-redesign{width:100%!important;max-width:none!important;max-height:94dvh!important;padding:19px 15px max(18px,env(safe-area-inset-bottom))!important;gap:12px!important;border-radius:20px 20px 0 0!important}.profile-redesign .profile-redesign-header h2{font-size:22px!important}.profile-redesign .profile-identity-card{padding:13px;gap:11px}.profile-redesign .profile-online-tag{display:none}.profile-redesign .profile-section-card{padding:14px}.profile-redesign .profile-two-fields{grid-template-columns:1fr;gap:0}.profile-redesign .privacy-setting-row{flex-direction:column!important;align-items:stretch!important}.profile-redesign .privacy-select{width:100%!important}}
