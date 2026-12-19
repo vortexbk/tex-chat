@@ -733,3 +733,124 @@ body{background:#e7f0e9;color:var(--tex-ink)}
 @media(min-width:561px){
   .app-shell>.sidebar{width:320px!important;min-width:280px!important}
 }
+
+
+/* Complete palette coverage: Moments + TEX AI + every shared mobile/web surface */
+.app-shell .moments-nav,.app-shell .moments-top-trigger,.app-shell .tex-ai-nav{
+  background:#e8f5ec!important;border:1px solid #cfe5d5!important;color:#087e5b!important;box-shadow:none!important
+}
+.app-shell .moments-nav:hover,.app-shell .tex-ai-nav:hover,.app-shell .moments-top-trigger:hover{
+  background:#d9f0e1!important;border-color:#a9d2b7!important;color:#075b47!important
+}
+.app-shell .moments-nav>span,.app-shell .tex-ai-nav span{color:#56806a!important}
+.app-shell .moments-modal,.app-shell .moment-compose-modal{
+  background:#fff!important;color:#183129!important;border:1px solid #dce8df!important
+}
+.app-shell .moments-modal .modal-head h2,.app-shell .moment-compose-modal .modal-head h2{
+  color:#183129!important
+}
+.app-shell .moments-modal .modal-head .eyebrow,.app-shell .moment-compose-modal .modal-head .eyebrow{
+  color:#087e5b!important
+}
+.app-shell .my-moment-create,.app-shell .moment-person{
+  color:#183129!important;border-bottom-color:#e5eee7!important
+}
+.app-shell .my-moment-create:hover,.app-shell .moment-person:hover{background:#f0f7f2!important}
+.app-shell .my-moment-create span,.app-shell .moment-person span{color:#718278!important}
+.app-shell .my-moment-create>svg,.app-shell .moment-person>svg{color:#087e5b!important}
+.app-shell .moment-avatar{background:#e7f3e9!important;color:#286148!important}
+.app-shell .moment-ring{border-color:#159765!important}
+.app-shell .own-moment{border-color:#cfe5d5!important}
+.app-shell .own-moment>i{background:#087e5b!important;border-color:#fff!important;color:#fff!important}
+.app-shell .moments-list-title{color:#728579!important}
+.app-shell .moments-empty{color:#718278!important}
+.app-shell .moment-compose-modal .moment-textarea{
+  background:#f7faf7!important;border-color:#dce8df!important;color:#183129!important
+}
+.app-shell .moment-compose-modal .moment-textarea::placeholder{color:#8b9990!important}
+.app-shell .moment-colors button.chosen{outline-color:#087e5b!important}
+.app-shell .moment-attach{background:#f5faf6!important;border-color:#dce8df!important;color:#456052!important}
+.app-shell .moment-expiry-note{color:#718278!important}
+.app-shell .moment-compose-modal .create-group-btn{background:#087e5b!important;color:#fff!important}
+.app-shell .moment-viewer{border-color:#cfe0d3!important;box-shadow:0 30px 100px #17372c35}
+.app-shell .moment-view-user .avatar{background:#d9f0e1!important;color:#286148!important}
+.app-shell .moment-view-actions{background:#fff!important;border-top:1px solid #dce8df!important}
+.app-shell .moment-like-btn{background:#e8f5ec!important;color:#087e5b!important;border-color:#cfe5d5!important}
+.app-shell .moment-like-btn.liked{background:#d8f1e1!important;color:#087e5b!important}
+.app-shell .moment-delete-btn{background:#fff4f2!important;color:#a54b43!important;border-color:#f0d5d0!important}
+
+/* TEX AI no longer keeps its original purple/navy theme */
+.app-shell .tex-ai-workspace{color:#183129!important}
+.app-shell .tex-ai-mark{background:#e3f3e8!important;border:1px solid #cfe5d5!important;color:#087e5b!important;box-shadow:none!important}
+.app-shell .tex-ai-heading .eyebrow{color:#087e5b!important}
+.app-shell .tex-ai-heading h1{color:#183129!important}
+.app-shell .tex-ai-heading span{color:#718278!important}
+.app-shell .tex-ai-tools button{
+  background:#fff!important;border:1px solid #dce8df!important;color:#53675c!important
+}
+.app-shell .tex-ai-tools button:hover,.app-shell .tex-ai-tools button.selected{
+  background:#e5f4e9!important;border-color:#b8d9c2!important;color:#087e5b!important
+}
+.app-shell .tex-ai-chat{
+  background:#f4f1e7!important;border:1px solid #e2e7dc!important
+}
+.app-shell .tex-ai-empty{color:#087e5b!important}
+.app-shell .tex-ai-empty h2{color:#183129!important}
+.app-shell .tex-ai-empty p{color:#718278!important}
+.app-shell .tex-ai-message-icon{
+  background:#e4f3e8!important;border:1px solid #cfe5d5!important;color:#087e5b!important
+}
+.app-shell .tex-ai-message.user .tex-ai-message-icon{
+  background:#e9f0eb!important;border-color:#dce8df!important;color:#53675c!important
+}
+.app-shell .tex-ai-message>div:last-child{
+  background:#fff!important;border:1px solid #dce8df!important;color:#183129!important
+}
+.app-shell .tex-ai-message.user>div:last-child{
+  background:#d9f4e4!important;border-color:#c7e7d0!important
+}
+.app-shell .tex-ai-message span{color:#087e5b!important}
+.app-shell .tex-ai-message p{color:#183129!important}
+.app-shell .tex-ai-thinking{color:#087e5b!important}
+.app-shell .tex-ai-composer{
+  background:#fff!important;border:1px solid #dce8df!important;box-shadow:0 8px 24px #2846340d
+}
+.app-shell .tex-ai-composer textarea{color:#183129!important}
+.app-shell .tex-ai-composer textarea::placeholder{color:#8b9990!important}
+.app-shell .tex-ai-composer-footer span{color:#718278!important}
+.app-shell .tex-ai-composer .send-btn{background:#087e5b!important;color:#fff!important}
+.app-shell .ai-open .topbar{background:#fff!important;border-color:#dce8df!important}
+.app-shell .ai-open .breadcrumb{color:#718278!important}
+.app-shell .ai-open .breadcrumb b{color:#183129!important}
+.app-shell .ai-open .status-pill{background:#f1f7f2!important;border-color:#dce8df!important;color:#567263!important}
+.app-shell .ai-open .status-pill i{background:#18a66c!important;box-shadow:none!important}
+
+/* Shared palette for overlays, status controls and nested views */
+.app-shell .moments-backdrop,.app-shell .moment-view-backdrop{background:#17372c70!important}
+.app-shell .profile-modal,.app-shell .people-modal{background:#fff!important;color:#183129!important}
+.app-shell .profile-modal .group-label{color:#718278!important}
+.app-shell .profile-modal .group-name-input,.app-shell .profile-modal select{
+  background:#f7faf7!important;border-color:#dce8df!important;color:#183129!important
+}
+.app-shell .profile-modal .group-name-input:focus,.app-shell .profile-modal select:focus{
+  border-color:#087e5b!important;box-shadow:0 0 0 3px #087e5b18!important
+}
+.app-shell .mobile-bottom-nav{background:#fff!important;border-top-color:#dce8df!important}
+.app-shell .mobile-bottom-nav button{color:#718278!important}
+.app-shell .mobile-bottom-nav button.active{color:#087e5b!important}
+.app-shell .mobile-bottom-nav button.active svg{color:#087e5b!important}
+.app-shell .mobile-home-header{background:#087e5b!important;color:#fff!important}
+.app-shell .mobile-home-header .icon-btn{color:#fff!important}
+.app-shell .mobile-filter-row button.active{background:#d9f4e4!important;color:#087e5b!important}
+@media(max-width:560px){
+ .app-shell.ai-open>.main-panel{background:#f4f1e7!important}
+ .app-shell.ai-open .tex-ai-workspace{padding:18px 14px 20px!important}
+ .app-shell.ai-open .tex-ai-heading{gap:12px;margin-bottom:16px}
+ .app-shell.ai-open .tex-ai-mark{width:43px;height:43px;border-radius:13px}
+ .app-shell.ai-open .tex-ai-heading h1{font-size:22px}
+ .app-shell.ai-open .tex-ai-tools{gap:6px}
+ .app-shell.ai-open .tex-ai-tools button{height:33px;padding:0 9px;font-size:10px}
+ .app-shell.ai-open .tex-ai-chat{padding:14px 10px}
+ .app-shell.ai-open .tex-ai-composer{margin-top:9px}
+ .app-shell .moments-modal,.app-shell .moment-compose-modal{background:#fff!important}
+}
