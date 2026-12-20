@@ -15,6 +15,7 @@ export default function CallManager({ conversationId, currentUserId, peerId, pee
   const [incoming, setIncoming] = useState<CallSession | null>(null);
   const [call, setCall] = useState<CallSession | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
+  const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -67,16 +68,17 @@ export default function CallManager({ conversationId, currentUserId, peerId, pee
   }, [currentUserId]);
 
   useEffect(() => {
-    if (localVideoRef.current && localStreamRef.current) localVideoRef.current.srcObject = localStreamRef.current;
+    if (localVideoRef.current && localStream) localVideoRef.current.srcObject = localStream;
     if (remoteVideoRef.current && remoteStream) remoteVideoRef.current.srcObject = remoteStream;
     if (remoteAudioRef.current && remoteStream) remoteAudioRef.current.srcObject = remoteStream;
-  }, [call, remoteStream]);
+  }, [call, localStream, remoteStream]);
 
   function cleanup() {
     pcRef.current?.close();
     pcRef.current = null;
     localStreamRef.current?.getTracks().forEach(track => track.stop());
     localStreamRef.current = null;
+    setLocalStream(null);
     setRemoteStream(null);
     setCall(null);
     setMuted(false);
@@ -119,6 +121,7 @@ export default function CallManager({ conversationId, currentUserId, peerId, pee
       setCall(session);
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === "video" });
       localStreamRef.current = stream;
+      setLocalStream(stream);
       const pc = await preparePeer(session, stream);
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
@@ -140,6 +143,7 @@ export default function CallManager({ conversationId, currentUserId, peerId, pee
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: session.call_type === "video" });
       localStreamRef.current = stream;
+      setLocalStream(stream);
       setCall(session); setIncoming(null);
       const pc = await preparePeer(session, stream);
       const { data: offers, error } = await supabase.from("call_signals").select("payload").eq("call_id", session.id).eq("signal_type", "offer").order("created_at", { ascending: true }).limit(1);
