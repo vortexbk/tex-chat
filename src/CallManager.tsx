@@ -157,7 +157,7 @@ export default function CallManager({ conversationId, currentUserId, peerId, pee
         call_id: session.id, sender_id: currentUserId, recipient_id: session.caller_id, signal_type: "answer", payload: { sdp: pc.localDescription }
       });
       if (signalError) throw signalError;
-      const { error: updateError } = await supabase.from("call_sessions").update({ status: "accepted", accepted_at: new Date().toISOString() }).eq("id", session.id);
+      const { error: updateError } = await supabase.from("call_sessions").update({ status: "accepted" }).eq("id", session.id);
       if (updateError) throw updateError;
     } catch (error) {
       setCallError(error instanceof Error ? error.message : "Could not accept the call.");
