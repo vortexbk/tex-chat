@@ -39,6 +39,13 @@ export default function CallManager({ conversationId, currentUserId, peerId, pee
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "call_sessions", filter: "callee_id=eq." + currentUserId }, payload => {
         const row = payload.new as CallSession;
         if (row.status !== "ringing") setIncoming(old => old?.id === row.id ? null : old);
+        if ((row.status === "ended" || row.status === "rejected" || row.status === "missed") && row.id === activeCallRef.current?.id) cleanup();
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "call_sessions", filter: "caller_id=eq." + currentUserId }, payload => {
+        const row = payload.new as CallSession;
+        if (row.id !== activeCallRef.current?.id) return;
+        if (row.status === "accepted") setCall(old => old?.id === row.id ? { ...old, status: "accepted" } : old);
+        if (row.status === "rejected" || row.status === "ended" || row.status === "missed") cleanup();
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: "recipient_id=eq." + currentUserId }, payload => {
         const signal = payload.new as { call_id: string; signal_type: string; payload: any };
@@ -101,12 +108,14 @@ export default function CallManager({ conversationId, currentUserId, peerId, pee
   async function startCall(type: CallType) {
     if (!supabase || busy || isGroup || !peerId) return;
     setBusy(true); setCallError("");
+    let createdSession: CallSession | null = null;
     try {
       const { data, error } = await supabase.from("call_sessions").insert({
         conversation_id: conversationId, caller_id: currentUserId, callee_id: peerId, call_type: type, status: "ringing"
       }).select("*").single();
       if (error) throw error;
       const session = data as CallSession;
+      createdSession = session;
       setCall(session);
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === "video" });
       localStreamRef.current = stream;
@@ -119,8 +128,7 @@ export default function CallManager({ conversationId, currentUserId, peerId, pee
       if (signalError) throw signalError;
     } catch (error) {
       setCallError(error instanceof Error ? error.message : "Could not start the call. Check microphone and camera permissions.");
-      const current = activeCallRef.current;
-      if (current && supabase) await supabase.from("call_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", current.id);
+      if (createdSession && supabase) await supabase.from("call_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", createdSession.id);
       cleanup();
     } finally { setBusy(false); }
   }
@@ -139,6 +147,8 @@ export default function CallManager({ conversationId, currentUserId, peerId, pee
       const offer = offers?.[0]?.payload?.sdp;
       if (!offer) throw new Error("The caller's connection offer was not found. Please try again.");
       await pc.setRemoteDescription(new RTCSessionDescription(offer));
+      const { data: earlyIce } = await supabase.from("call_signals").select("payload").eq("call_id", session.id).eq("signal_type", "ice-candidate").eq("sender_id", session.caller_id);
+      for (const row of earlyIce || []) { if (row.payload?.candidate) await pc.addIceCandidate(new RTCIceCandidate(row.payload.candidate)); }
       for (const candidate of queuedIceRef.current) await pc.addIceCandidate(new RTCIceCandidate(candidate));
       queuedIceRef.current = [];
       const answer = await pc.createAnswer();
