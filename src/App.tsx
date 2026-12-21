@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { createClient, type User } from "@supabase/supabase-js";
 import { ArrowLeft, ArrowUpRight, Bot, Camera, Eye, EyeOff, CheckCheck, Clock3, Copy, Edit3, Heart, Languages, LogOut, MessageCircle, Mic, Moon, MoreHorizontal, Paperclip, Pin, Plus, Reply, Search, Send, ShieldCheck, Smile, Sparkles, Square, Sun, Trash2, Users, WandSparkles, X, Settings2, ChevronRight, Bell, Lock, Palette, Database, Accessibility, ListChecks, MessageSquare, Pencil, Eraser, Undo2 } from "lucide-react";
 import type { ChatMessage, ChatUser, Conversation } from "./types";
@@ -23,7 +23,7 @@ function DoodleCanvas({ onClose, onSend }: DoodleCanvasProps) {
   const [hasDrawing, setHasDrawing] = useState(false);
   const [sending, setSending] = useState(false);
   const colors = ["#087e5b", "#ffffff", "#111827", "#ef4444", "#f59e0b", "#3b82f6", "#a855f7", "#ec4899"];
-  const point = (event: React.PointerEvent<HTMLCanvasElement>) => {
+  const point = (event: PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current!;
     const rect = canvas.getBoundingClientRect();
     return { x: (event.clientX - rect.left) * canvas.width / rect.width, y: (event.clientY - rect.top) * canvas.height / rect.height };
@@ -57,7 +57,7 @@ function DoodleCanvas({ onClose, onSend }: DoodleCanvasProps) {
     if (!canvas || !previous) return;
     const ctx = canvas.getContext("2d");
     const image = new Image();
-    image.onload = () => { ctx?.clearRect(0, 0, canvas.width, canvas.height); ctx?.drawImage(image, 0, 0, canvas.width, canvas.height); setHasDrawing(historyRef.current.length > 0 || previous !== ""); };
+    image.onload = () => { ctx?.clearRect(0, 0, canvas.width, canvas.height); ctx?.drawImage(image, 0, 0, canvas.width, canvas.height); setHasDrawing(historyRef.current.length > 0); };
     image.src = previous;
   };
   const clear = () => {
@@ -71,7 +71,13 @@ function DoodleCanvas({ onClose, onSend }: DoodleCanvasProps) {
     const canvas = canvasRef.current;
     if (!canvas || !hasDrawing || sending) return;
     setSending(true);
-    canvas.toBlob(async blob => {
+    const output = document.createElement("canvas");
+    output.width = canvas.width; output.height = canvas.height;
+    const outputContext = output.getContext("2d");
+    if (!outputContext) { setSending(false); return; }
+    outputContext.fillStyle = "#ffffff"; outputContext.fillRect(0, 0, output.width, output.height);
+    outputContext.drawImage(canvas, 0, 0);
+    output.toBlob(async blob => {
       if (!blob) { setSending(false); return; }
       await onSend(new File([blob], "TEX-CHAT-doodle.png", { type: "image/png" }));
       setSending(false);
