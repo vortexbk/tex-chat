@@ -1343,3 +1343,6 @@ html.tex-reduced-motion *,html.tex-reduced-motion *:before,html.tex-reduced-moti
 .wallpaper-reset{border:0;background:transparent;color:#087e5b;font-size:11px;font-weight:700;cursor:pointer}
 .message-area{background-repeat:no-repeat!important}
 @media(max-width:600px){.wallpaper-settings-heading{align-items:flex-start;flex-direction:column}.wallpaper-options{gap:6px}.wallpaper-option{min-width:58px}}
+
+/* Password visibility toggle on the sign-in screen */
+.password-field-wrap{position:relative;width:100%;margin:0 0 14px}.password-field-wrap .password-field-input{margin:0;padding-right:46px}.password-visibility-btn{position:absolute;right:5px;top:4px;width:36px;height:34px;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:#718278;cursor:pointer}.password-visibility-btn:hover{background:#087e5b12;color:#087e5b}.login-screen:not(.light) .password-visibility-btn{color:#a4b9aa}.login-screen:not(.light) .password-visibility-btn:hover{background:#ffffff12;color:#eaf5ed}
