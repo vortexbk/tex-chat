@@ -6,6 +6,7 @@ import type { ChatMessage, ChatUser, Conversation } from "./types";
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 const supabase = url && anon ? createClient(url, anon) : null;
+const OWNER_USER_ID = "134c9116-3300-49fd-819a-c499c0aec02a";
 const APP_VERSION = "0.2.0";
 const initials = (name: string) => (name || "T").split(" ").slice(0, 2).map(x => x[0]).join("").toUpperCase();
 const wallpaperOptions = [{ id: "none", label: "Default", background: "" }, { id: "mint", label: "Soft mint", background: "linear-gradient(135deg,#dcefe3,#edf6ef)" }, { id: "dusk", label: "Dusk", background: "linear-gradient(135deg,#d9d7ef,#eee8f4)" }, { id: "sand", label: "Warm sand", background: "linear-gradient(135deg,#f1e4d2,#f8efe4)" }, { id: "ocean", label: "Ocean", background: "linear-gradient(135deg,#d7e8f0,#eaf2f5)" }];
@@ -95,6 +96,14 @@ function DoodleCanvas({ onClose, onSend }: DoodleCanvasProps) {
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
+  const [siteSleepMode, setSiteSleepMode] = useState(false);
+  const [siteSleepMessage, setSiteSleepMessage] = useState("TEX CHAT is taking a short break. We will be back soon.");
+  const [siteControlLoaded, setSiteControlLoaded] = useState(!supabase);
+  const [siteControlOpen, setSiteControlOpen] = useState(false);
+  const [ownerAccessRequested, setOwnerAccessRequested] = useState(false);
+  const [savingSiteControl, setSavingSiteControl] = useState(false);
+  const [siteControlError, setSiteControlError] = useState("");
+  const isSiteOwner = user?.id === OWNER_USER_ID;
   const [profile, setProfile] = useState<ChatUser | null>(null);
   const [viewingProfile, setViewingProfile] = useState<ChatUser | null>(null);
   const [doodleOpen, setDoodleOpen] = useState(false);
@@ -198,11 +207,52 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!supabase) { setLoading(false); return; }
+    if (!supabase) { setLoading(false); setSiteControlLoaded(true); return; }
+    let alive = true;
+    const loadSiteControl = async () => {
+      const { data, error: controlError } = await supabase.from("site_control").select("sleep_mode,sleep_message").eq("id", "main").maybeSingle();
+      if (!alive) return;
+      if (controlError) console.error("Could not load site controls:", controlError.message);
+      if (data) {
+        setSiteSleepMode(Boolean(data.sleep_mode));
+        setSiteSleepMessage(data.sleep_message || "TEX CHAT is taking a short break. We will be back soon.");
+      }
+      setSiteControlLoaded(true);
+    };
+    void loadSiteControl();
+    const channel = supabase.channel("tex-chat-site-control")
+      .on("postgres_changes", { event: "*", schema: "public", table: "site_control", filter: "id=eq.main" }, payload => {
+        const row = payload.new as { sleep_mode?: boolean; sleep_message?: string };
+        if (typeof row.sleep_mode === "boolean") setSiteSleepMode(row.sleep_mode);
+        if (typeof row.sleep_message === "string") setSiteSleepMessage(row.sleep_message);
+      }).subscribe();
     supabase.auth.getSession().then(({ data }) => { setUser(data.session?.user ?? null); setLoading(false); });
     const { data } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
-    return () => data.subscription.unsubscribe();
+    return () => { alive = false; data.subscription.unsubscribe(); void supabase!.removeChannel(channel); };
   }, []);
+
+  useEffect(() => {
+    if (user && user.id !== OWNER_USER_ID) setOwnerAccessRequested(false);
+  }, [user]);
+
+  async function saveSiteControl(nextSleepMode: boolean, nextMessage: string) {
+    if (!supabase || !isSiteOwner || savingSiteControl) return;
+    setSavingSiteControl(true);
+    setSiteControlError("");
+    const cleanMessage = nextMessage.trim().slice(0, 240) || "TEX CHAT is taking a short break. We will be back soon.";
+    const { data, error: updateError } = await supabase.from("site_control")
+      .update({ sleep_mode: nextSleepMode, sleep_message: cleanMessage, updated_at: new Date().toISOString(), updated_by: user!.id })
+      .eq("id", "main")
+      .select("sleep_mode,sleep_message")
+      .single();
+    if (updateError) setSiteControlError(updateError.message);
+    else if (data) {
+      setSiteSleepMode(Boolean(data.sleep_mode));
+      setSiteSleepMessage(data.sleep_message);
+      setSiteControlOpen(false);
+    }
+    setSavingSiteControl(false);
+  }
 
   useEffect(() => {
     if (!supabase || !user) { setProfile(null); setPeople([]); setChats([]); return; }
@@ -899,9 +949,10 @@ export default function App() {
   }
 
   if (introVisible) return <div className={`intro-screen${light ? " light" : ""}`}><button className="screen-theme-toggle" onClick={()=>setLight(!light)} aria-label="Toggle light and dark mode">{light?<Moon size={18}/>:<Sun size={18}/>}</button><div className="intro-orbit intro-orbit-one"/><div className="intro-orbit intro-orbit-two"/><div className="intro-content"><div className="intro-logo"><span>T</span></div><p className="intro-kicker">A NEW WAY TO CONNECT</p><h1>Welcome to <em>TEX CHAT</em></h1><p className="intro-subtitle">Your people. Your space. All in one place.</p><div className="intro-loader"><i/></div><span className="intro-loading-label">PREPARING YOUR SPACE</span></div><div className="intro-footer"><span>PRIVATE BY DESIGN</span><span>© 2026 TEX CHAT</span></div></div>;
-  if (loading) return <div className="loading-screen"><div className="brand-mark">T</div><span>Loading TEX CHAT</span></div>;
+  if (loading || !siteControlLoaded) return <div className="loading-screen"><div className="brand-mark">T</div><span>Loading TEX CHAT</span></div>;
   if (!supabase) return <div className="setup-screen"><div className="brand-mark">T</div><p className="eyebrow">YOUR SPACE TO CONNECT</p><h1>Welcome to <span>TEX CHAT</span></h1><p className="muted">Add your Supabase project credentials to start using the app.</p><div className="setup-card"><b>SETUP STEPS</b><ol><li><a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">Supabase Dashboard</a> and create a project.</li><li>Copy your Project URL and anon/public key from Project Settings → API.</li><li>Add them to your <code>.env.local</code> file.</li><li>Run <code>supabase/schema.sql</code> in the SQL Editor.</li></ol></div><small>Never expose your secret or service-role key in browser code or GitHub.</small></div>;
 
+  if (siteSleepMode && !isSiteOwner && !ownerAccessRequested) return <div className={`site-sleep-screen${light ? " light" : ""}`}><div className="site-sleep-card"><div className="site-sleep-mark">T</div><span className="site-sleep-kicker">VORTEX · TEX CHAT</span><div className="site-sleep-indicator"><i/> TEMPORARILY OFFLINE</div><h1>We're taking a short break.</h1><p>{siteSleepMessage}</p><span className="site-sleep-foot">Thank you for your patience.</span><button className="site-sleep-owner" onClick={async()=>{if(user) await logout();setOwnerAccessRequested(true);}}>Owner sign in</button></div></div>;
   if (!user) return <div className={`login-screen${light ? " light" : ""}`}><div className="login-art"><div className="orb orb-one"/><div className="orb orb-two"/><div className="art-copy"><div className="brand-lockup"><div className="brand-mark">T</div><b>TEX<span>CHAT</span></b></div><h1>Conversations<br/>that move <em>you.</em></h1><p>Your people. Your space. Your conversations.</p><div className="art-footer"><span><i/> PRIVATE BY DESIGN</span><span>01 / CONNECT</span></div></div></div><div className="login-panel"><div className="login-top"><span>WELCOME TO TEX CHAT</span><div className="login-top-actions"><span className="secure"><ShieldCheck size={14}/> SECURE SIGN IN</span><button className="screen-theme-toggle login-theme-toggle" onClick={()=>setLight(!light)} aria-label="Toggle light and dark mode">{light?<Moon size={17}/>:<Sun size={17}/>}</button></div></div><div className="login-content"><div className="mini-mark"><MessageCircle size={22}/></div><p className="eyebrow">YOUR DIGITAL LOUNGE</p><h2>{mode === "signup" ? <>Create your<br/><em>space.</em></> : <>Good to have<br/>you <em>here.</em></>}</h2><p className="muted">Create an account or sign in with your email address.</p>{mode === "signup" && <input className="group-name-input" value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Your display name"/>}<input className="group-name-input" type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email address"/><div className="password-field-wrap"><input className="group-name-input password-field-input" type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password (at least 6 characters)"/><button className="password-visibility-btn" type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div><button className="google-button" onClick={()=>void login()}>{mode === "signup" ? "Create account" : "Sign in"} <ArrowUpRight size={17}/></button><button className="text-switch" onClick={()=>setMode(mode === "signup" ? "login" : "signup")}>{mode === "signup" ? "Already registered? Sign in" : "New to TEX CHAT? Create account"}</button>{error && <p className="error">{error}</p>}<p className="terms">Keep your account secure. Never share your password.</p></div><div className="login-bottom">© 2026 TEX CHAT <span>BUILT FOR REAL CONNECTIONS</span></div></div></div>;
 
   return <main className={`app-shell${light ? " light" : ""}${active ? " chat-open" : ""}${aiOpen ? " ai-open" : ""}`}>
@@ -914,7 +965,7 @@ export default function App() {
       </div>
     </header>}
     <aside className="sidebar"><div className="side-brand"><div className="brand-mark small">T</div><div><b>TEX<span>CHAT</span></b><small>MESSAGING SPACE</small></div></div><div className="workspace-label">WORKSPACE <span>PERSONAL</span></div><button className="moments-nav" onClick={()=>{setMomentsOpen(true);setActive(null);setAiOpen(false);}}><Clock3 size={16}/> Moments <span>{moments.length || ""}</span></button><button className="tex-ai-nav" onClick={()=>{setAiOpen(true);setActive(null);setMomentsOpen(false);}}><Sparkles size={16}/> TEX AI <span>NEW</span></button><div className="side-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search conversations"/></div><div className="mobile-filter-row"><button className={mobileChatFilter==="all"?"active":""} onClick={()=>setMobileChatFilter("all")}>All</button><button className={mobileChatFilter==="unread"?"active":""} onClick={()=>setMobileChatFilter("unread")}>Unread</button><button className={mobileChatFilter==="groups"?"active":""} onClick={()=>setMobileChatFilter("groups")}>Groups</button></div><div className="section-heading"><span>MESSAGES</span><div style={{display:"flex",gap:3}}><button className="icon-btn" onClick={()=>setPeopleOpen(!peopleOpen)} title="New chat"><Plus size={17}/></button><button className="icon-btn" onClick={()=>setGroupOpen(true)} title="Create group"><Users size={16}/></button></div></div><div className="chat-list">{filteredChats.map(c=><button key={c.id} className={"chat-item "+(active?.id===c.id?"selected":"")} onClick={()=>{setActive(c);setUnreadCounts(old=>({...old,[c.id]:0}));setIncomingNotice(null);}}><div className="avatar">{people.find(p=>p.displayName===c.title)?.photoURL ? <img src={people.find(p=>p.displayName===c.title)!.photoURL} alt={c.title}/> : initials(c.title)}</div><div className="chat-meta"><b>{c.title}</b><span>{c.lastMessage || "Start a conversation"}</span></div>{(unreadCounts[c.id]||0)>0&&<span className="unread-badge">{unreadCounts[c.id]>99?"99+":unreadCounts[c.id]}</span>}</button>)}{!filteredChats.length&&<div className="empty-side">No conversations yet.<br/>Start a new chat to get going.</div>}</div><div className="section-heading people-heading"><span>PEOPLE</span><span className="count">{people.length}</span></div><div className="people-list">{people.slice(0,5).map(p=><button key={p.uid} className="person-item" onClick={()=>void openChat(p)}><div className="avatar tiny">{p.photoURL ? <img src={p.photoURL} alt={p.displayName}/> : initials(p.displayName)}</div><span>{p.displayName}</span><i className={p.online?"presence-dot is-online":"presence-dot"} title={p.online?"Online":"Offline"}/></button>)}</div><div className="side-bottom"><div className="user-card"><div className="avatar profile-avatar">{profile?.photoURL ? <img src={profile.photoURL} alt={profile.displayName}/> : initials(profile?.displayName || "T")}</div><div className="user-meta"><b>{profile?.displayName}</b><span>{profileStatus}</span></div><button className="icon-btn" onClick={()=>{setProfileName(profile?.displayName || "");setProfileAbout(user.user_metadata.about || "");setProfileStatus(user.user_metadata.profile_status || "Available");setProfileOpen(true);}} title="Edit profile"><MoreHorizontal size={17}/></button></div><button className="profile-edit-trigger" onClick={()=>{setProfileName(profile?.displayName || "");setProfileAbout(user.user_metadata.about || "");setProfileStatus(user.user_metadata.profile_status || "Available");setProfileOpen(true);}}>Edit profile <ArrowUpRight size={14}/></button></div></aside>
-    <section className="main-panel"><header className="topbar"><div className="breadcrumb">TEX CHAT <span>/</span> <b>{aiOpen ? "TEX AI" : active?.title || "MESSAGES"}</b></div><div className="top-actions"><span className="status-pill"><i/> REAL-TIME CHAT</span><button className="top-profile-btn moments-top-trigger" onClick={()=>{setMomentsOpen(true);setActive(null);}}><Clock3 size={14}/> Moments</button><button className="top-profile-btn profile-entry-btn" onClick={()=>{setProfileName(profile?.displayName || "");setProfileAbout(user.user_metadata.about || "");setProfileStatus(user.user_metadata.profile_status || "Available");setProfileOpen(true);}}><span className="top-profile-avatar">{profile?.photoURL ? <img src={profile.photoURL} alt=""/> : initials(profile?.displayName || "T")}</span><span>Profile</span></button><button className="icon-btn" onClick={()=>{setSettingsSection("main");setSettingsOpen(true);}} title="Settings"><Settings2 size={18}/></button><button className="icon-btn" onClick={()=>setLight(!light)} title="Toggle theme">{light?<Moon size={18}/>:<Sun size={18}/>}</button><button className="icon-btn" onClick={()=>void logout()} title="Sign out"><LogOut size={17}/></button></div></header>
+    <section className="main-panel"><header className="topbar"><div className="breadcrumb">TEX CHAT <span>/</span> <b>{aiOpen ? "TEX AI" : active?.title || "MESSAGES"}</b></div><div className="top-actions"><span className="status-pill"><i/> REAL-TIME CHAT</span><button className="top-profile-btn moments-top-trigger" onClick={()=>{setMomentsOpen(true);setActive(null);}}><Clock3 size={14}/> Moments</button>{isSiteOwner&&<button className="owner-control-trigger" onClick={()=>{setSiteControlError("");setSiteControlOpen(true);}}><ShieldCheck size={14}/> Owner Controls</button>}<button className="top-profile-btn profile-entry-btn" onClick={()=>{setProfileName(profile?.displayName || "");setProfileAbout(user.user_metadata.about || "");setProfileStatus(user.user_metadata.profile_status || "Available");setProfileOpen(true);}}><span className="top-profile-avatar">{profile?.photoURL ? <img src={profile.photoURL} alt=""/> : initials(profile?.displayName || "T")}</span><span>Profile</span></button><button className="icon-btn" onClick={()=>{setSettingsSection("main");setSettingsOpen(true);}} title="Settings"><Settings2 size={18}/></button><button className="icon-btn" onClick={()=>setLight(!light)} title="Toggle theme">{light?<Moon size={18}/>:<Sun size={18}/>}</button><button className="icon-btn" onClick={()=>void logout()} title="Sign out"><LogOut size={17}/></button></div></header>
     {aiOpen ? <div className="tex-ai-workspace">
       <div className="tex-ai-heading"><div className="tex-ai-mark"><Sparkles size={24}/></div><div><p className="eyebrow">YOUR AI COMPANION</p><h1>TEX AI</h1><span>Ask, write, translate and understand.</span></div></div>
       <div className="tex-ai-tools">
@@ -959,5 +1010,6 @@ export default function App() {
     {groupOpen&&<div className="modal-backdrop" onClick={()=>setGroupOpen(false)}><div className="people-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">YOUR CREW, YOUR SPACE</p><h2>Create a group.</h2></div><button className="icon-btn" onClick={()=>setGroupOpen(false)}><X size={19}/></button></div><input className="group-name-input" value={groupName} onChange={e=>setGroupName(e.target.value)} placeholder="Give your group a name"/><p className="group-label">ADD MEMBERS</p><div className="modal-people">{people.map(p=><label key={p.uid} className="group-person"><input type="checkbox" checked={selectedMembers.includes(p.uid)} onChange={e=>setSelectedMembers(old=>e.target.checked?[...old,p.uid]:old.filter(id=>id!==p.uid))}/><div className="avatar">{initials(p.displayName)}</div><div><b>{p.displayName}</b><span>{p.email}</span></div></label>)}</div><button className="create-group-btn" disabled={!groupName.trim()||!selectedMembers.length} onClick={()=>void createGroup()}>Create group <ArrowUpRight size={16}/></button></div></div>}
     {peopleOpen&&<div className="modal-backdrop" onClick={()=>setPeopleOpen(false)}><div className="people-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">NEW CONVERSATION</p><h2>Find your people.</h2><span className="request-count-label">{chatRequests.length} pending request{chatRequests.length===1?"":"s"}</span></div><button className="icon-btn" onClick={()=>setPeopleOpen(false)}><X size={19}/></button></div><div className="modal-search"><Search size={17}/><input autoFocus placeholder="Search name or email..." value={search} onChange={e=>setSearch(e.target.value)}/></div><div className="modal-people">{filteredPeople.map(p=><button key={p.uid} onClick={()=>void openChat(p)}><div className="avatar">{initials(p.displayName)}</div><div><b>{p.displayName}</b><span className={p.online?"person-presence is-online":"person-presence"}>{p.online?"Online":presenceLabel(p)}</span></div><ArrowUpRight size={17}/></button>)}</div></div></div>}
     {incomingNotice&&<button className="unread-toast" onClick={()=>{const target=chats.find(c=>c.id===incomingNotice.conversationId);if(target){setActive(target);setUnreadCounts(old=>({...old,[target.id]:0}));}setIncomingNotice(null);}}><span className="unread-toast-dot"/><span className="unread-toast-copy"><b>{incomingNotice.title}</b><small>{incomingNotice.text}</small></span><X size={15} onClick={e=>{e.stopPropagation();setIncomingNotice(null);}}/></button>}
+    {siteControlOpen&&isSiteOwner&&<div className="owner-control-overlay" onClick={()=>setSiteControlOpen(false)}><section className="owner-control-panel" onClick={e=>e.stopPropagation()}><header><div><p className="eyebrow">VORTEX · PRIVATE ACCESS</p><h2>Owner Control Center</h2><span>Manage the public availability of TEX CHAT.</span></div><button className="icon-btn" onClick={()=>setSiteControlOpen(false)} aria-label="Close owner controls"><X size={19}/></button></header><div className="owner-control-status"><span className={siteSleepMode?"sleeping":"awake"}><i/>{siteSleepMode?"Website sleeping":"Website online"}</span><small>Only your owner account can change this.</small></div><label className="owner-control-label" htmlFor="site-sleep-message">SLEEP SCREEN MESSAGE</label><textarea id="site-sleep-message" className="owner-control-message" value={siteSleepMessage} maxLength={240} onChange={e=>setSiteSleepMessage(e.target.value)} placeholder="Write a short message for visitors..."/><small className="owner-control-hint">{siteSleepMessage.length}/240 characters</small>{siteControlError&&<p className="owner-control-error">{siteControlError}</p>}<div className="owner-control-actions"><button className="owner-wake-button" disabled={savingSiteControl||!siteSleepMode} onClick={()=>void saveSiteControl(false,siteSleepMessage)}>{savingSiteControl?"Saving...":"Wake Up Website"}</button><button className="owner-sleep-button" disabled={savingSiteControl||siteSleepMode} onClick={()=>void saveSiteControl(true,siteSleepMessage)}>{savingSiteControl?"Saving...":"Turn Sleep Mode ON"}</button></div><p className="owner-control-note">Sleep Mode blocks the normal app for visitors. Your Owner account keeps access to the dashboard and can wake the website at any time.</p></section></div>}
   </main>;
 }
