@@ -635,7 +635,7 @@ body{background:#e7f0e9;color:var(--tex-ink)}
 .app-shell .conversation-header{background:#fff!important;border-color:var(--tex-line)!important}
 .app-shell .conversation-header h2{color:var(--tex-ink)!important}
 .app-shell .conversation-header p{color:#728278}
-.app-shell .message-area{background-color:var(--tex-cream)!important;background-image:url('/media/chat-doodles.svg')!important;background-repeat:repeat!important;background-size:328px 246px!important}
+.app-shell .message-area{background-color:var(--tex-cream)!important;background-image:url('/media/chat-doodles.svg');background-repeat:repeat!important;background-size:328px 246px}
 .app-shell .message-bubble{background:#fff!important;border:1px solid #e8e7dd!important;color:var(--tex-ink)!important;border-radius:5px 16px 16px 16px;box-shadow:0 2px 6px #334b3510}
 .app-shell .mine .message-bubble{background:#d9f4d0!important;border-color:#cce8c4!important;color:#183129!important;border-radius:16px 5px 16px 16px}
 .app-shell .sender-name{color:var(--tex-green)!important}
@@ -720,7 +720,7 @@ body{background:#e7f0e9;color:var(--tex-ink)}
   .app-shell:not(.light).chat-open>.main-panel,.app-shell.chat-open>.main-panel{background:var(--tex-cream)!important}
   .app-shell.chat-open .conversation-header{background:var(--tex-green)!important;color:#fff!important}
   .app-shell.chat-open .conversation-header h2,.app-shell.chat-open .conversation-header p,.app-shell.chat-open .conversation-header .icon-btn{color:#fff!important}
-  .app-shell.chat-open .message-area{background-color:var(--tex-cream)!important;background-image:url('/media/chat-doodles.svg')!important;background-size:328px 246px!important}
+  .app-shell.chat-open .message-area{background-color:var(--tex-cream)!important;background-image:url('/media/chat-doodles.svg');background-size:328px 246px}
   .app-shell.chat-open .composer-wrap{background:#fff!important}
   .app-shell .mobile-bottom-nav,.app-shell:not(.light) .mobile-bottom-nav{background:#fff!important;border-top-color:var(--tex-line)!important}
   .app-shell .mobile-bottom-nav button,.app-shell:not(.light) .mobile-bottom-nav button{color:#718278!important}
@@ -1302,3 +1302,44 @@ html body .app-shell:not(.light) .top-actions .profile-entry-btn .top-profile-av
  }
  html body .top-actions .profile-entry-btn>span:last-child{display:none!important}
 }
+
+
+/* WhatsApp-inspired settings page */
+html body .settings-overlay{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:22px;background:#07130edb;backdrop-filter:blur(10px)}
+html body .settings-page{width:min(760px,100%);max-height:min(92dvh,900px);overflow:auto;padding:28px;border-radius:23px;background:#f2f7f2;color:#183129;border:1px solid #cfe2d3;box-shadow:0 28px 90px #0007}
+html body .app-shell:not(.light) .settings-page{background:#111a17;color:#eaf5ed;border-color:#2d493a}
+.settings-header{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;padding-bottom:20px;border-bottom:1px solid #dce9de}
+.app-shell:not(.light) .settings-header{border-color:#2a4332}
+.settings-header h2{font-size:30px;margin:5px 0;color:inherit}.settings-header span{font-size:12px;color:#718278}.app-shell:not(.light) .settings-header span{color:#a4b9aa}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:20px}
+.settings-item{display:flex;align-items:center;gap:13px;text-align:left;padding:16px;border:1px solid #dce9de;border-radius:14px;background:#fff;color:#183129;cursor:pointer;min-width:0}
+.app-shell:not(.light) .settings-item{background:#17231c;border-color:#2a4332;color:#eaf5ed}
+.settings-item:hover{border-color:#82b996;background:#f8fcf8}.app-shell:not(.light) .settings-item:hover{background:#1d3024}
+.settings-item>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.settings-item b{font-size:13px}.settings-item small{font-size:10px;color:#718278}.app-shell:not(.light) .settings-item small{color:#a4b9aa}
+.settings-item-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#e4f2e7;color:#087e5b;flex:none}.settings-item-icon svg{width:18px;height:18px}
+.settings-back{display:flex;align-items:center;gap:7px;margin:17px 0 5px;border:0;background:transparent;color:#087e5b;font-weight:700;cursor:pointer}
+.settings-detail{padding-top:17px}.settings-detail h3{font-size:20px;margin:4px 0 8px}.settings-detail>p{font-size:12px;color:#718278;margin:0 0 16px}.app-shell:not(.light) .settings-detail>p{color:#a4b9aa}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:15px 2px;border:0;border-bottom:1px solid #dce9de;background:transparent;color:inherit;text-align:left;font-size:13px}.app-shell:not(.light) .settings-row{border-color:#2a4332}.settings-row>span:first-child{display:flex;flex-direction:column;gap:4px}.settings-row small{font-size:10px;color:#718278}.app-shell:not(.light) .settings-row small{color:#a4b9aa}
+.settings-toggle{padding:7px 13px;border:1px solid #cfe2d3;border-radius:20px;background:#fff;color:#355b43;font-size:11px;font-weight:700;cursor:pointer}.settings-toggle.enabled{background:#087e5b;color:white;border-color:#087e5b}.app-shell:not(.light) .settings-toggle{background:#203329;color:#c7ead1;border-color:#35513d}.app-shell:not(.light) .settings-toggle.enabled{background:#087e5b;color:white}
+.settings-select{width:auto;max-width:130px}.settings-soon,.settings-note{font-size:10px;color:#718278}.app-shell:not(.light) .settings-soon,.app-shell:not(.light) .settings-note{color:#a4b9aa}
+html.tex-reduced-motion *,html.tex-reduced-motion *:before,html.tex-reduced-motion *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+@media(max-width:600px){html body .settings-overlay{padding:0;place-items:end center}html body .settings-page{width:100%;max-height:95dvh;border-radius:23px 23px 0 0;padding:22px 16px max(20px,env(safe-area-inset-bottom))}.settings-grid{grid-template-columns:1fr;gap:8px}.settings-item{padding:14px}}
+
+
+/* Functional chat wallpaper picker */
+.wallpaper-settings{padding:15px 0;border-bottom:1px solid #dce9de}
+.app-shell:not(.light) .wallpaper-settings{border-color:#2a4332}
+.wallpaper-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wallpaper-settings-heading>span{display:flex;flex-direction:column;gap:5px}
+.wallpaper-settings-heading b{font-size:13px}
+.wallpaper-settings-heading small,.wallpaper-footer small{font-size:10px;color:#718278}
+.app-shell:not(.light) .wallpaper-settings-heading small,.app-shell:not(.light) .wallpaper-footer small{color:#a4b9aa}
+.wallpaper-options{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.wallpaper-option{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:65px;padding:5px;border:1px solid transparent;border-radius:11px;background:transparent;color:inherit;font-size:10px;cursor:pointer}
+.wallpaper-option>span{display:block;width:54px;height:54px;border:1px solid #cbd9ce;border-radius:10px;background-size:cover!important;background-position:center!important}
+.wallpaper-option.selected{border-color:#087e5b;background:#087e5b12}
+.wallpaper-option.selected>span{outline:2px solid #087e5b;outline-offset:2px}
+.wallpaper-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+.wallpaper-reset{border:0;background:transparent;color:#087e5b;font-size:11px;font-weight:700;cursor:pointer}
+.message-area{background-repeat:no-repeat!important}
+@media(max-width:600px){.wallpaper-settings-heading{align-items:flex-start;flex-direction:column}.wallpaper-options{gap:6px}.wallpaper-option{min-width:58px}}
