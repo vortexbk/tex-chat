@@ -1324,3 +1324,22 @@ html body .app-shell:not(.light) .settings-page{background:#111a17;color:#eaf5ed
 .settings-select{width:auto;max-width:130px}.settings-soon,.settings-note{font-size:10px;color:#718278}.app-shell:not(.light) .settings-soon,.app-shell:not(.light) .settings-note{color:#a4b9aa}
 html.tex-reduced-motion *,html.tex-reduced-motion *:before,html.tex-reduced-motion *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
 @media(max-width:600px){html body .settings-overlay{padding:0;place-items:end center}html body .settings-page{width:100%;max-height:95dvh;border-radius:23px 23px 0 0;padding:22px 16px max(20px,env(safe-area-inset-bottom))}.settings-grid{grid-template-columns:1fr;gap:8px}.settings-item{padding:14px}}
+
+
+/* Functional chat wallpaper picker */
+.wallpaper-settings{padding:15px 0;border-bottom:1px solid #dce9de}
+.app-shell:not(.light) .wallpaper-settings{border-color:#2a4332}
+.wallpaper-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wallpaper-settings-heading>span{display:flex;flex-direction:column;gap:5px}
+.wallpaper-settings-heading b{font-size:13px}
+.wallpaper-settings-heading small,.wallpaper-footer small{font-size:10px;color:#718278}
+.app-shell:not(.light) .wallpaper-settings-heading small,.app-shell:not(.light) .wallpaper-footer small{color:#a4b9aa}
+.wallpaper-options{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.wallpaper-option{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:65px;padding:5px;border:1px solid transparent;border-radius:11px;background:transparent;color:inherit;font-size:10px;cursor:pointer}
+.wallpaper-option>span{display:block;width:54px;height:54px;border:1px solid #cbd9ce;border-radius:10px;background-size:cover!important;background-position:center!important}
+.wallpaper-option.selected{border-color:#087e5b;background:#087e5b12}
+.wallpaper-option.selected>span{outline:2px solid #087e5b;outline-offset:2px}
+.wallpaper-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+.wallpaper-reset{border:0;background:transparent;color:#087e5b;font-size:11px;font-weight:700;cursor:pointer}
+.message-area{background-repeat:no-repeat!important}
+@media(max-width:600px){.wallpaper-settings-heading{align-items:flex-start;flex-direction:column}.wallpaper-options{gap:6px}.wallpaper-option{min-width:58px}}
