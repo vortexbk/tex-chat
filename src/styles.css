@@ -635,7 +635,7 @@ body{background:#e7f0e9;color:var(--tex-ink)}
 .app-shell .conversation-header{background:#fff!important;border-color:var(--tex-line)!important}
 .app-shell .conversation-header h2{color:var(--tex-ink)!important}
 .app-shell .conversation-header p{color:#728278}
-.app-shell .message-area{background-color:var(--tex-cream)!important;background-image:url('/media/chat-doodles.svg')!important;background-repeat:repeat!important;background-size:328px 246px!important}
+.app-shell .message-area{background-color:var(--tex-cream)!important;background-image:url('/media/chat-doodles.svg');background-repeat:repeat!important;background-size:328px 246px}
 .app-shell .message-bubble{background:#fff!important;border:1px solid #e8e7dd!important;color:var(--tex-ink)!important;border-radius:5px 16px 16px 16px;box-shadow:0 2px 6px #334b3510}
 .app-shell .mine .message-bubble{background:#d9f4d0!important;border-color:#cce8c4!important;color:#183129!important;border-radius:16px 5px 16px 16px}
 .app-shell .sender-name{color:var(--tex-green)!important}
@@ -720,7 +720,7 @@ body{background:#e7f0e9;color:var(--tex-ink)}
   .app-shell:not(.light).chat-open>.main-panel,.app-shell.chat-open>.main-panel{background:var(--tex-cream)!important}
   .app-shell.chat-open .conversation-header{background:var(--tex-green)!important;color:#fff!important}
   .app-shell.chat-open .conversation-header h2,.app-shell.chat-open .conversation-header p,.app-shell.chat-open .conversation-header .icon-btn{color:#fff!important}
-  .app-shell.chat-open .message-area{background-color:var(--tex-cream)!important;background-image:url('/media/chat-doodles.svg')!important;background-size:328px 246px!important}
+  .app-shell.chat-open .message-area{background-color:var(--tex-cream)!important;background-image:url('/media/chat-doodles.svg');background-size:328px 246px}
   .app-shell.chat-open .composer-wrap{background:#fff!important}
   .app-shell .mobile-bottom-nav,.app-shell:not(.light) .mobile-bottom-nav{background:#fff!important;border-top-color:var(--tex-line)!important}
   .app-shell .mobile-bottom-nav button,.app-shell:not(.light) .mobile-bottom-nav button{color:#718278!important}
