@@ -1407,3 +1407,57 @@ html.tex-reduced-motion *,html.tex-reduced-motion *:before,html.tex-reduced-moti
 .site-sleep-owner{margin-top:25px;padding:8px 13px;border:1px solid #ffffff25;border-radius:9px;background:transparent;color:inherit;font-size:10px;cursor:pointer}
 .site-sleep-screen.light .site-sleep-owner{border-color:#cfe2d3;color:#42634d}
 @media(max-width:650px){.owner-control-overlay{padding:0;place-items:end center}.owner-control-panel{width:100%;max-height:95dvh;border-radius:22px 22px 0 0;padding:22px 17px max(20px,env(safe-area-inset-bottom))}.owner-control-actions{grid-template-columns:1fr}.owner-control-status{align-items:flex-start;flex-direction:column}.owner-control-trigger{height:34px;padding:0 9px;font-size:10px}.site-sleep-card{padding:34px 21px}}
+
+
+/* Owner Center: member access moderation */
+.owner-control-panel{width:min(680px,100%)}
+.owner-control-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.owner-control-tabs button{min-height:36px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:11px;font-weight:800;cursor:pointer}
+.owner-control-tabs button.active{background:var(--panel);color:var(--text);box-shadow:0 2px 9px #00000012}
+.owner-control-tabs button span{display:inline-grid;place-items:center;min-width:17px;height:17px;margin-left:5px;padding:0 4px;border-radius:99px;background:#d69a4d;color:#26190b;font-size:9px}
+.owner-users-section{display:flex;flex-direction:column;gap:13px;min-height:250px}
+.owner-users-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.owner-users-heading>div{display:flex;flex-direction:column;gap:4px}
+.owner-users-heading b{font-size:14px}
+.owner-users-heading small{font-size:10px;line-height:1.5;color:var(--muted)}
+.owner-refresh-users{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);font-size:10px;font-weight:700;cursor:pointer}
+.owner-refresh-users:disabled{opacity:.5;cursor:wait}
+.owner-user-controls{display:grid;grid-template-columns:.85fr 1.15fr;gap:10px}
+.owner-user-controls label{display:flex;flex-direction:column;gap:6px;min-width:0}
+.owner-user-controls label>span{font-size:9px;font-weight:800;letter-spacing:.8px;color:var(--muted);text-transform:uppercase}
+.owner-user-controls select,.owner-user-controls input{width:100%;height:39px;min-width:0;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);font:11px Manrope,sans-serif;outline:none}
+.owner-user-controls select:focus,.owner-user-controls input:focus,.owner-user-search:focus-within{border-color:#087e5b;box-shadow:0 0 0 3px #087e5b18}
+.owner-user-search{height:39px;display:flex;align-items:center;gap:9px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--muted)}
+.owner-user-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:11px Manrope,sans-serif}
+.owner-user-list{display:flex;flex-direction:column;gap:8px;max-height:380px;overflow:auto;padding-right:2px}
+.owner-user-row{display:flex;align-items:center;gap:11px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.owner-user-row.is-suspended{border-color:#d69a4d66;background:color-mix(in srgb,#d69a4d 6%,var(--panel))}
+.owner-user-avatar{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--panel2);color:var(--text);font-size:13px;font-weight:800}
+.owner-user-avatar img{width:100%;height:100%;object-fit:cover}
+.owner-user-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.owner-user-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.owner-user-copy>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:var(--muted)}
+.owner-user-copy small{font-size:9px;color:var(--muted);line-height:1.45}
+.owner-user-copy .owner-user-reason{color:#b37a2d}
+.owner-user-action{display:flex;flex:0 0 auto;align-items:flex-end;flex-direction:column;gap:7px}
+.owner-user-state{display:inline-flex;align-items:center;gap:5px;font-size:9px;font-weight:800}
+.owner-user-state:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.owner-user-state.active{color:#1b9a69}
+.owner-user-state.paused{color:#d08a35}
+.owner-user-suspend,.owner-user-restore{min-width:75px;padding:7px 9px;border-radius:8px;font-size:9px;font-weight:800;cursor:pointer}
+.owner-user-suspend{border:1px solid #d69a4d;background:#d69a4d;color:#211609}
+.owner-user-restore{border:1px solid #19865d;background:#19865d;color:#fff}
+.owner-user-suspend:disabled,.owner-user-restore:disabled{opacity:.5;cursor:wait}
+.owner-users-empty{padding:24px 10px;text-align:center;color:var(--muted);font-size:11px;border:1px dashed var(--line);border-radius:11px}
+.account-suspended-screen{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 25%,#1a3426 0%,#0b1510 60%,#070d09 100%);color:#eaf5ed;font-family:Manrope,system-ui,sans-serif}
+.account-suspended-card{width:min(470px,100%);display:flex;align-items:center;flex-direction:column;padding:35px 28px;text-align:center;border:1px solid #ffffff20;border-radius:22px;background:#ffffff08;box-shadow:0 25px 85px #0005}
+.account-suspended-icon{width:56px;height:56px;display:grid;place-items:center;border-radius:17px;background:#d69a4d1c;color:#e6b26d;border:1px solid #d69a4d55}
+.account-suspended-card>.eyebrow{margin:19px 0 0;color:#8ccba1;font-size:9px;font-weight:800;letter-spacing:1.4px}
+.account-suspended-card h1{margin:13px 0 9px;font-size:clamp(25px,5vw,33px);letter-spacing:-.9px;line-height:1.14}
+.account-suspended-card>p:not(.eyebrow){margin:0;color:#b4c9ba;font-size:12px;line-height:1.75}
+.account-suspended-reason,.account-suspended-time{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:15px;padding:13px;text-align:left;border:1px solid #ffffff20;border-radius:11px;background:#ffffff08}
+.account-suspended-reason b,.account-suspended-time b{font-size:10px;color:#9dc6a9}
+.account-suspended-reason span,.account-suspended-time span{font-size:11px;line-height:1.5;color:#d9e9dd}
+.account-suspended-card>small{margin-top:15px;color:#90a99a;font-size:9px;line-height:1.6}
+.account-suspended-signout{margin-top:20px;padding:9px 16px;border:1px solid #ffffff30;border-radius:9px;background:transparent;color:inherit;font-size:10px;font-weight:700;cursor:pointer}
+@media(max-width:620px){.owner-control-panel{width:100%}.owner-user-controls{grid-template-columns:1fr}.owner-user-row{gap:8px;padding:9px}.owner-user-avatar{width:34px;height:34px;flex-basis:34px}.owner-user-copy b{font-size:10px}.owner-user-copy>span{font-size:8px}.owner-user-suspend,.owner-user-restore{min-width:66px;padding:7px 6px}.owner-users-heading{align-items:flex-start}.owner-refresh-users{white-space:nowrap}.account-suspended-card{padding:30px 20px}}
