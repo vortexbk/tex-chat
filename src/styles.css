@@ -1461,3 +1461,13 @@ html.tex-reduced-motion *,html.tex-reduced-motion *:before,html.tex-reduced-moti
 .account-suspended-card>small{margin-top:15px;color:#90a99a;font-size:9px;line-height:1.6}
 .account-suspended-signout{margin-top:20px;padding:9px 16px;border:1px solid #ffffff30;border-radius:9px;background:transparent;color:inherit;font-size:10px;font-weight:700;cursor:pointer}
 @media(max-width:620px){.owner-control-panel{width:100%}.owner-user-controls{grid-template-columns:1fr}.owner-user-row{gap:8px;padding:9px}.owner-user-avatar{width:34px;height:34px;flex-basis:34px}.owner-user-copy b{font-size:10px}.owner-user-copy>span{font-size:8px}.owner-user-suspend,.owner-user-restore{min-width:66px;padding:7px 6px}.owner-users-heading{align-items:flex-start}.owner-refresh-users{white-space:nowrap}.account-suspended-card{padding:30px 20px}}
+
+
+@media(max-width:560px){
+  .app-shell .owner-control-trigger{
+    width:33px!important;min-width:33px!important;height:33px!important;
+    padding:0!important;gap:0!important;font-size:0!important;
+    display:inline-grid!important;place-items:center!important;border-radius:50%!important;
+  }
+  .app-shell .owner-control-trigger svg{width:15px!important;height:15px!important}
+}
