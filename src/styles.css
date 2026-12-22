@@ -1471,3 +1471,19 @@ html.tex-reduced-motion *,html.tex-reduced-motion *:before,html.tex-reduced-moti
   }
   .app-shell .owner-control-trigger svg{width:15px!important;height:15px!important}
 }
+
+
+/* Add existing contacts to a group */
+.add-members-backdrop{z-index:220}
+.add-members-modal{width:min(560px,calc(100vw - 32px));max-height:90dvh;overflow:hidden;display:flex;flex-direction:column;gap:14px}
+.add-members-modal .modal-head{flex:0 0 auto}
+.add-members-modal .modal-search{flex:0 0 auto}
+.add-members-list{max-height:min(48dvh,430px);overflow:auto;min-height:90px}
+.add-members-list .group-person{cursor:pointer}
+.add-members-list .group-person input{accent-color:#087e5b}
+.add-members-modal>.create-group-btn{width:100%;flex:0 0 auto}
+@media(max-width:600px){
+ .add-members-backdrop{z-index:220}
+ .add-members-modal{width:100%;max-width:none;max-height:94dvh;border-radius:22px 22px 0 0;padding:20px 16px max(18px,env(safe-area-inset-bottom))}
+ .add-members-list{max-height:45dvh}
+}
