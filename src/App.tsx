@@ -11,6 +11,7 @@ const APP_VERSION = "0.2.0";
 const initials = (name: string) => (name || "T").split(" ").slice(0, 2).map(x => x[0]).join("").toUpperCase();
 const wallpaperOptions = [{ id: "none", label: "Default", background: "" }, { id: "mint", label: "Soft mint", background: "linear-gradient(135deg,#dcefe3,#edf6ef)" }, { id: "dusk", label: "Dusk", background: "linear-gradient(135deg,#d9d7ef,#eee8f4)" }, { id: "sand", label: "Warm sand", background: "linear-gradient(135deg,#f1e4d2,#f8efe4)" }, { id: "ocean", label: "Ocean", background: "linear-gradient(135deg,#d7e8f0,#eaf2f5)" }];
 type MomentItem = { id: string; user_id: string; text: string; media_path: string | null; background: string; created_at: string; expires_at: string; display_name: string; avatar_url: string; media_url?: string; like_count: number; liked_by_me: boolean };
+type OwnerManagedUser = { id: string; email: string; created_at: string; last_sign_in_at: string | null; display_name: string; avatar_url: string; online: boolean; last_seen: string | null; suspended: boolean; suspended_until: string | null; reason: string };
 
 
 type DoodleCanvasProps = { onClose: () => void; onSend: (file: File) => Promise<void> };
@@ -103,6 +104,17 @@ export default function App() {
   const [ownerAccessRequested, setOwnerAccessRequested] = useState(false);
   const [savingSiteControl, setSavingSiteControl] = useState(false);
   const [siteControlError, setSiteControlError] = useState("");
+  const [ownerTab, setOwnerTab] = useState<"website" | "users">("website");
+  const [managedUsers, setManagedUsers] = useState<OwnerManagedUser[]>([]);
+  const [managedUsersLoading, setManagedUsersLoading] = useState(false);
+  const [managedUsersError, setManagedUsersError] = useState("");
+  const [managedUserSearch, setManagedUserSearch] = useState("");
+  const [suspensionDuration, setSuspensionDuration] = useState("24h");
+  const [suspensionReasonDraft, setSuspensionReasonDraft] = useState("");
+  const [moderationBusy, setModerationBusy] = useState<string | null>(null);
+  const [accountSuspension, setAccountSuspension] = useState<{ suspended_until: string | null; reason: string } | null>(null);
+  const [suspensionCheckedUserId, setSuspensionCheckedUserId] = useState<string | null>(null);
+  const [suspensionCheckError, setSuspensionCheckError] = useState("");
   const isSiteOwner = user?.id === OWNER_USER_ID;
   const [profile, setProfile] = useState<ChatUser | null>(null);
   const [viewingProfile, setViewingProfile] = useState<ChatUser | null>(null);
@@ -234,6 +246,84 @@ export default function App() {
   useEffect(() => {
     if (user && user.id !== OWNER_USER_ID) setOwnerAccessRequested(false);
   }, [user]);
+
+  useEffect(() => {
+    if (!supabase || !user) {
+      setAccountSuspension(null);
+      setSuspensionCheckError("");
+      setSuspensionCheckedUserId(null);
+      return;
+    }
+    let alive = true;
+    const refreshSuspension = async () => {
+      const { data, error: checkError } = await supabase!
+        .from("user_suspensions")
+        .select("suspended_until,reason")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!alive) return;
+      if (checkError) {
+        setSuspensionCheckError("We could not verify account access. Please refresh and try again.");
+        setSuspensionCheckedUserId(user.id);
+        return;
+      }
+      const activeSuspension = data && (!data.suspended_until || new Date(data.suspended_until).getTime() > Date.now())
+        ? { suspended_until: data.suspended_until, reason: data.reason || "" }
+        : null;
+      setAccountSuspension(activeSuspension);
+      setSuspensionCheckError("");
+      setSuspensionCheckedUserId(user.id);
+    };
+    setSuspensionCheckedUserId(null);
+    void refreshSuspension();
+    const timer = window.setInterval(() => void refreshSuspension(), 12000);
+    const channel = supabase.channel("tex-chat-account-access-" + user.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_suspensions" }, payload => {
+        const changed = (payload.new as { user_id?: string } | null)?.user_id
+          || (payload.old as { user_id?: string } | null)?.user_id;
+        if (changed === user.id) void refreshSuspension();
+      }).subscribe();
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      void supabase!.removeChannel(channel);
+    };
+  }, [user]);
+
+  async function loadManagedUsers() {
+    if (!supabase || !isSiteOwner || managedUsersLoading) return;
+    setManagedUsersLoading(true);
+    setManagedUsersError("");
+    const { data, error: invokeError } = await supabase.functions.invoke("user-moderation", { body: { action: "list" } });
+    if (invokeError) setManagedUsersError(invokeError.message || "Could not load user accounts.");
+    else if (data?.error) setManagedUsersError(data.error);
+    else setManagedUsers(Array.isArray(data?.users) ? data.users as OwnerManagedUser[] : []);
+    setManagedUsersLoading(false);
+  }
+
+  async function moderateUser(target: OwnerManagedUser, action: "suspend" | "restore") {
+    if (!supabase || !isSiteOwner || moderationBusy) return;
+    const durationLabels: Record<string, string> = {
+      "1h": "1 hour", "24h": "24 hours", "7d": "7 days", "30d": "30 days", manual: "until you manually restore access",
+    };
+    const description = action === "suspend"
+      ? `Suspend ${target.display_name} (${target.email}) for ${durationLabels[suspensionDuration]}? Their account and messages will not be deleted.`
+      : `Restore access for ${target.display_name} (${target.email})?`;
+    if (!window.confirm(description)) return;
+    setModerationBusy(target.id);
+    setManagedUsersError("");
+    const body = action === "suspend"
+      ? { action, target_user_id: target.id, duration: suspensionDuration, reason: suspensionReasonDraft.trim() }
+      : { action, target_user_id: target.id };
+    const { data, error: invokeError } = await supabase.functions.invoke("user-moderation", { body });
+    if (invokeError) setManagedUsersError(invokeError.message || "Could not update this account.");
+    else if (data?.error) setManagedUsersError(data.error);
+    else {
+      setSuspensionReasonDraft("");
+      await loadManagedUsers();
+    }
+    setModerationBusy(null);
+  }
 
   async function saveSiteControl(nextSleepMode: boolean, nextMessage: string) {
     if (!supabase || !isSiteOwner || savingSiteControl) return;
@@ -949,10 +1039,12 @@ export default function App() {
   }
 
   if (introVisible) return <div className={`intro-screen${light ? " light" : ""}`}><button className="screen-theme-toggle" onClick={()=>setLight(!light)} aria-label="Toggle light and dark mode">{light?<Moon size={18}/>:<Sun size={18}/>}</button><div className="intro-orbit intro-orbit-one"/><div className="intro-orbit intro-orbit-two"/><div className="intro-content"><div className="intro-logo"><span>T</span></div><p className="intro-kicker">A NEW WAY TO CONNECT</p><h1>Welcome to <em>TEX CHAT</em></h1><p className="intro-subtitle">Your people. Your space. All in one place.</p><div className="intro-loader"><i/></div><span className="intro-loading-label">PREPARING YOUR SPACE</span></div><div className="intro-footer"><span>PRIVATE BY DESIGN</span><span>© 2026 TEX CHAT</span></div></div>;
-  if (loading || !siteControlLoaded) return <div className="loading-screen"><div className="brand-mark">T</div><span>Loading TEX CHAT</span></div>;
+  if (loading || !siteControlLoaded || (user && suspensionCheckedUserId !== user.id)) return <div className="loading-screen"><div className="brand-mark">T</div><span>Loading TEX CHAT</span></div>;
   if (!supabase) return <div className="setup-screen"><div className="brand-mark">T</div><p className="eyebrow">YOUR SPACE TO CONNECT</p><h1>Welcome to <span>TEX CHAT</span></h1><p className="muted">Add your Supabase project credentials to start using the app.</p><div className="setup-card"><b>SETUP STEPS</b><ol><li><a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">Supabase Dashboard</a> and create a project.</li><li>Copy your Project URL and anon/public key from Project Settings → API.</li><li>Add them to your <code>.env.local</code> file.</li><li>Run <code>supabase/schema.sql</code> in the SQL Editor.</li></ol></div><small>Never expose your secret or service-role key in browser code or GitHub.</small></div>;
 
   if (siteSleepMode && !isSiteOwner && !ownerAccessRequested) return <div className={`site-sleep-screen${light ? " light" : ""}`}><div className="site-sleep-card"><div className="site-sleep-mark">T</div><span className="site-sleep-kicker">VORTEX · TEX CHAT</span><div className="site-sleep-indicator"><i/> TEMPORARILY OFFLINE</div><h1>We're taking a short break.</h1><p>{siteSleepMessage}</p><span className="site-sleep-foot">Thank you for your patience.</span><button className="site-sleep-owner" onClick={async()=>{if(user) await logout();setOwnerAccessRequested(true);}}>Owner sign in</button></div></div>;
+  if (user && suspensionCheckError) return <div className="account-suspended-screen"><div className="account-suspended-card"><div className="account-suspended-icon"><Lock size={25}/></div><p className="eyebrow">TEX CHAT ACCOUNT ACCESS</p><h1>Access check unavailable</h1><p>{suspensionCheckError}</p><button className="create-group-btn" onClick={()=>window.location.reload()}>Try again</button><button className="account-suspended-signout" onClick={()=>void logout()}>Sign out</button></div></div>;
+  if (user && accountSuspension) return <div className="account-suspended-screen"><div className="account-suspended-card"><div className="account-suspended-icon"><Lock size={25}/></div><p className="eyebrow">TEX CHAT ACCOUNT ACCESS</p><h1>Account temporarily restricted</h1><p>This account cannot use TEX CHAT right now. Your account, chats and files have not been deleted.</p>{accountSuspension.reason&&<div className="account-suspended-reason"><b>Reason</b><span>{accountSuspension.reason}</span></div>}<div className="account-suspended-time"><b>{accountSuspension.suspended_until?"Access expected to return":"Access paused"}</b><span>{accountSuspension.suspended_until?new Date(accountSuspension.suspended_until).toLocaleString():"Until the Owner restores it"}</span></div><small>Access is restored automatically when the temporary period ends, unless the Owner restores it sooner.</small><button className="account-suspended-signout" onClick={()=>void logout()}>Sign out</button></div></div>;
   if (!user) return <div className={`login-screen${light ? " light" : ""}`}><div className="login-art"><div className="orb orb-one"/><div className="orb orb-two"/><div className="art-copy"><div className="brand-lockup"><div className="brand-mark">T</div><b>TEX<span>CHAT</span></b></div><h1>Conversations<br/>that move <em>you.</em></h1><p>Your people. Your space. Your conversations.</p><div className="art-footer"><span><i/> PRIVATE BY DESIGN</span><span>01 / CONNECT</span></div></div></div><div className="login-panel"><div className="login-top"><span>WELCOME TO TEX CHAT</span><div className="login-top-actions"><span className="secure"><ShieldCheck size={14}/> SECURE SIGN IN</span><button className="screen-theme-toggle login-theme-toggle" onClick={()=>setLight(!light)} aria-label="Toggle light and dark mode">{light?<Moon size={17}/>:<Sun size={17}/>}</button></div></div><div className="login-content"><div className="mini-mark"><MessageCircle size={22}/></div><p className="eyebrow">YOUR DIGITAL LOUNGE</p><h2>{mode === "signup" ? <>Create your<br/><em>space.</em></> : <>Good to have<br/>you <em>here.</em></>}</h2><p className="muted">Create an account or sign in with your email address.</p>{mode === "signup" && <input className="group-name-input" value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Your display name"/>}<input className="group-name-input" type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email address"/><div className="password-field-wrap"><input className="group-name-input password-field-input" type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password (at least 6 characters)"/><button className="password-visibility-btn" type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div><button className="google-button" onClick={()=>void login()}>{mode === "signup" ? "Create account" : "Sign in"} <ArrowUpRight size={17}/></button><button className="text-switch" onClick={()=>setMode(mode === "signup" ? "login" : "signup")}>{mode === "signup" ? "Already registered? Sign in" : "New to TEX CHAT? Create account"}</button>{error && <p className="error">{error}</p>}<p className="terms">Keep your account secure. Never share your password.</p></div><div className="login-bottom">© 2026 TEX CHAT <span>BUILT FOR REAL CONNECTIONS</span></div></div></div>;
 
   return <main className={`app-shell${light ? " light" : ""}${active ? " chat-open" : ""}${aiOpen ? " ai-open" : ""}`}>
@@ -1010,6 +1102,6 @@ export default function App() {
     {groupOpen&&<div className="modal-backdrop" onClick={()=>setGroupOpen(false)}><div className="people-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">YOUR CREW, YOUR SPACE</p><h2>Create a group.</h2></div><button className="icon-btn" onClick={()=>setGroupOpen(false)}><X size={19}/></button></div><input className="group-name-input" value={groupName} onChange={e=>setGroupName(e.target.value)} placeholder="Give your group a name"/><p className="group-label">ADD MEMBERS</p><div className="modal-people">{people.map(p=><label key={p.uid} className="group-person"><input type="checkbox" checked={selectedMembers.includes(p.uid)} onChange={e=>setSelectedMembers(old=>e.target.checked?[...old,p.uid]:old.filter(id=>id!==p.uid))}/><div className="avatar">{initials(p.displayName)}</div><div><b>{p.displayName}</b><span>{p.email}</span></div></label>)}</div><button className="create-group-btn" disabled={!groupName.trim()||!selectedMembers.length} onClick={()=>void createGroup()}>Create group <ArrowUpRight size={16}/></button></div></div>}
     {peopleOpen&&<div className="modal-backdrop" onClick={()=>setPeopleOpen(false)}><div className="people-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">NEW CONVERSATION</p><h2>Find your people.</h2><span className="request-count-label">{chatRequests.length} pending request{chatRequests.length===1?"":"s"}</span></div><button className="icon-btn" onClick={()=>setPeopleOpen(false)}><X size={19}/></button></div><div className="modal-search"><Search size={17}/><input autoFocus placeholder="Search name or email..." value={search} onChange={e=>setSearch(e.target.value)}/></div><div className="modal-people">{filteredPeople.map(p=><button key={p.uid} onClick={()=>void openChat(p)}><div className="avatar">{initials(p.displayName)}</div><div><b>{p.displayName}</b><span className={p.online?"person-presence is-online":"person-presence"}>{p.online?"Online":presenceLabel(p)}</span></div><ArrowUpRight size={17}/></button>)}</div></div></div>}
     {incomingNotice&&<button className="unread-toast" onClick={()=>{const target=chats.find(c=>c.id===incomingNotice.conversationId);if(target){setActive(target);setUnreadCounts(old=>({...old,[target.id]:0}));}setIncomingNotice(null);}}><span className="unread-toast-dot"/><span className="unread-toast-copy"><b>{incomingNotice.title}</b><small>{incomingNotice.text}</small></span><X size={15} onClick={e=>{e.stopPropagation();setIncomingNotice(null);}}/></button>}
-    {siteControlOpen&&isSiteOwner&&<div className="owner-control-overlay" onClick={()=>setSiteControlOpen(false)}><section className="owner-control-panel" onClick={e=>e.stopPropagation()}><header><div><p className="eyebrow">VORTEX · PRIVATE ACCESS</p><h2>Owner Control Center</h2><span>Manage the public availability of TEX CHAT.</span></div><button className="icon-btn" onClick={()=>setSiteControlOpen(false)} aria-label="Close owner controls"><X size={19}/></button></header><div className="owner-control-status"><span className={siteSleepMode?"sleeping":"awake"}><i/>{siteSleepMode?"Website sleeping":"Website online"}</span><small>Only your owner account can change this.</small></div><label className="owner-control-label" htmlFor="site-sleep-message">SLEEP SCREEN MESSAGE</label><textarea id="site-sleep-message" className="owner-control-message" value={siteSleepMessage} maxLength={240} onChange={e=>setSiteSleepMessage(e.target.value)} placeholder="Write a short message for visitors..."/><small className="owner-control-hint">{siteSleepMessage.length}/240 characters</small>{siteControlError&&<p className="owner-control-error">{siteControlError}</p>}<div className="owner-control-actions"><button className="owner-wake-button" disabled={savingSiteControl||!siteSleepMode} onClick={()=>void saveSiteControl(false,siteSleepMessage)}>{savingSiteControl?"Saving...":"Wake Up Website"}</button><button className="owner-sleep-button" disabled={savingSiteControl||siteSleepMode} onClick={()=>void saveSiteControl(true,siteSleepMessage)}>{savingSiteControl?"Saving...":"Turn Sleep Mode ON"}</button></div><p className="owner-control-note">Sleep Mode blocks the normal app for visitors. Your Owner account keeps access to the dashboard and can wake the website at any time.</p></section></div>}
+    {siteControlOpen&&isSiteOwner&&<div className="owner-control-overlay" onClick={()=>setSiteControlOpen(false)}><section className="owner-control-panel" onClick={e=>e.stopPropagation()}><header><div><p className="eyebrow">VORTEX · PRIVATE ACCESS</p><h2>Owner Control Center</h2><span>Website controls and member access management.</span></div><button className="icon-btn" onClick={()=>setSiteControlOpen(false)} aria-label="Close owner controls"><X size={19}/></button></header><nav className="owner-control-tabs"><button className={ownerTab==="website"?"active":""} onClick={()=>setOwnerTab("website")}>Website</button><button className={ownerTab==="users"?"active":""} onClick={()=>{setOwnerTab("users");if(!managedUsers.length)void loadManagedUsers();}}>User access <span>{managedUsers.filter(item=>item.suspended).length||""}</span></button></nav>{ownerTab==="website"?<><div className="owner-control-status"><span className={siteSleepMode?"sleeping":"awake"}><i/>{siteSleepMode?"Website sleeping":"Website online"}</span><small>Only your owner account can change this.</small></div><label className="owner-control-label" htmlFor="site-sleep-message">SLEEP SCREEN MESSAGE</label><textarea id="site-sleep-message" className="owner-control-message" value={siteSleepMessage} maxLength={240} onChange={e=>setSiteSleepMessage(e.target.value)} placeholder="Write a short message for visitors..."/><small className="owner-control-hint">{siteSleepMessage.length}/240 characters</small>{siteControlError&&<p className="owner-control-error">{siteControlError}</p>}<div className="owner-control-actions"><button className="owner-wake-button" disabled={savingSiteControl||!siteSleepMode} onClick={()=>void saveSiteControl(false,siteSleepMessage)}>{savingSiteControl?"Saving...":"Wake Up Website"}</button><button className="owner-sleep-button" disabled={savingSiteControl||siteSleepMode} onClick={()=>void saveSiteControl(true,siteSleepMessage)}>{savingSiteControl?"Saving...":"Turn Sleep Mode ON"}</button></div><p className="owner-control-note">Sleep Mode blocks the normal app for visitors. Your Owner account keeps access to the dashboard and can wake the website at any time.</p></>:<section className="owner-users-section"><div className="owner-users-heading"><div><b>Manage members</b><small>Temporarily pause a member's access without deleting their account or chat history.</small></div><button className="owner-refresh-users" disabled={managedUsersLoading} onClick={()=>void loadManagedUsers()}><ArrowUpRight size={14}/>{managedUsersLoading?"Loading":"Refresh"}</button></div><div className="owner-user-controls"><label><span>Suspension length</span><select value={suspensionDuration} onChange={e=>setSuspensionDuration(e.target.value)}><option value="1h">1 hour</option><option value="24h">24 hours</option><option value="7d">7 days</option><option value="30d">30 days</option><option value="manual">Until manually restored</option></select></label><label><span>Reason (optional)</span><input value={suspensionReasonDraft} onChange={e=>setSuspensionReasonDraft(e.target.value)} maxLength={200} placeholder="e.g. Temporary account review"/></label></div><div className="owner-user-search"><Search size={15}/><input value={managedUserSearch} onChange={e=>setManagedUserSearch(e.target.value)} placeholder="Search by name or email"/></div>{managedUsersError&&<p className="owner-control-error">{managedUsersError}</p>}{managedUsersLoading&&!managedUsers.length?<div className="owner-users-empty">Loading member accounts...</div>:<div className="owner-user-list">{managedUsers.filter(item=>(item.display_name+" "+item.email).toLowerCase().includes(managedUserSearch.toLowerCase())).map(item=><article className={"owner-user-row "+(item.suspended?"is-suspended":"")} key={item.id}><div className="owner-user-avatar">{item.avatar_url?<img src={item.avatar_url} alt=""/>:item.display_name.slice(0,1).toUpperCase()}</div><div className="owner-user-copy"><b>{item.display_name}</b><span>{item.email}</span><small>{item.suspended?(item.suspended_until?"Paused until "+new Date(item.suspended_until).toLocaleString():"Paused until manually restored"):(item.online?"Online":"Offline")}</small>{item.suspended&&item.reason&&<small className="owner-user-reason">Reason: {item.reason}</small>}</div><div className="owner-user-action">{item.suspended?<><span className="owner-user-state paused">Paused</span><button className="owner-user-restore" disabled={moderationBusy===item.id} onClick={()=>void moderateUser(item,"restore")}>{moderationBusy===item.id?"Restoring...":"Restore"}</button></>:<><span className="owner-user-state active">Active</span><button className="owner-user-suspend" disabled={moderationBusy===item.id} onClick={()=>void moderateUser(item,"suspend")}>{moderationBusy===item.id?"Saving...":"Suspend"}</button></>}</div></article>)}{!managedUsersLoading&&!managedUsers.length&&<div className="owner-users-empty">No member accounts found.</div>}{!managedUsersLoading&&managedUsers.length>0&&!managedUsers.some(item=>(item.display_name+" "+item.email).toLowerCase().includes(managedUserSearch.toLowerCase()))&&<div className="owner-users-empty">No matching users.</div>}</div>}<p className="owner-control-note">A suspension blocks sign-in and TEX CHAT services. Timed suspensions restore access automatically. Your Owner account cannot be suspended here.</p></section>}</section></div>}
   </main>;
 }
