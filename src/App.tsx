@@ -951,39 +951,74 @@ export default function App() {
 
   async function clearActiveChat() {
     if (!supabase || !user || !active) return;
-    const confirmed = window.confirm("Clear this chat only for you? Other members will keep their messages and attachments.");
+    const confirmed = window.confirm("Clear this chat only for you? Other members will keep their messages and attachments. New messages will still appear.");
     if (!confirmed) return;
-    const { data, error: clearError } = await supabase.rpc("clear_chat_for_me", { target_conversation: active.id });
-    if (clearError) { setError("Could not clear this chat: " + clearError.message); return; }
-    const clearedAt = typeof data === "string" ? data : new Date().toISOString();
+    setError("");
+    const conversationId = active.id;
+    const { data, error: clearError } = await supabase.rpc("clear_chat_for_me", { target_conversation: conversationId });
+    if (clearError) { setError("Could not clear this chat for you: " + clearError.message); return; }
+
+    // Read back the database value instead of relying on a client-side timestamp.
+    const { data: membership, error: readError } = await supabase
+      .from("conversation_members")
+      .select("cleared_at")
+      .eq("conversation_id", conversationId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (readError) {
+      setError("Clear was saved, but the chat refresh needs a retry: " + readError.message);
+      return;
+    }
+    const clearedAt = membership?.cleared_at || (typeof data === "string" ? data : new Date().toISOString());
     const updated = { ...active, clearedAt };
-    resetActiveConversationView(active.id, updated);
+    resetActiveConversationView(conversationId, updated);
+    setError("Chat cleared for you. Other members still have their messages.");
   }
 
   async function clearActiveChatForEveryone() {
     if (!supabase || !user || !active || clearingEveryone) return;
-    const groupDescription = active.isGroup ? "all group members" : "both people in this personal chat";
+    const snapshot = active;
+    const groupDescription = snapshot.isGroup ? "all group members" : "both people in this personal chat";
     const confirmed = window.confirm(
-      `Clear every message, shared file, reaction and read receipt for ${groupDescription}? This cannot be undone. The conversation itself will remain.`
+      `Clear every message, attachment, reaction and read receipt for ${groupDescription}? This cannot be undone. The conversation itself will remain.`
     );
     if (!confirmed) return;
     setClearingEveryone(true);
     setError("");
     try {
-      const { data, error: invokeError } = await supabase.functions.invoke("chat-management", {
-        body: { action: "clear_for_everyone", conversation_id: active.id }
+      // Clear the database first with the caller's own authenticated session.
+      const { data: deletedCount, error: clearError } = await supabase.rpc("clear_chat_for_everyone", {
+        target_conversation: snapshot.id
       });
-      if (invokeError) throw invokeError;
-      if (data?.error) throw new Error(data.error);
-      const updated = { ...active, lastMessage: "", clearedAt: null, updatedAt: Date.now() };
-      resetActiveConversationView(active.id, updated);
-      if (data?.storage_warning) {
-        setError("Chat cleared, but some attachments could not be removed. Please contact the app owner.");
+      if (clearError) throw clearError;
+
+      const { data: membership, error: readError } = await supabase
+        .from("conversation_members")
+        .select("cleared_at")
+        .eq("conversation_id", snapshot.id)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      const clearTime = membership?.cleared_at || new Date().toISOString();
+      const updated = { ...snapshot, lastMessage: "", clearedAt: clearTime, updatedAt: Date.now() };
+      resetActiveConversationView(snapshot.id, updated);
+
+      // File cleanup is separate and best-effort, so a storage issue cannot undo
+      // or block the successful message clear.
+      let storageWarning = "";
+      const { data: cleanup, error: cleanupError } = await supabase.functions.invoke("chat-management", {
+        body: { action: "remove_files", conversation_id: snapshot.id }
+      });
+      if (cleanupError) storageWarning = cleanupError.message;
+      else if (cleanup?.error || cleanup?.storage_warning) storageWarning = cleanup?.error || cleanup?.storage_warning;
+      if (readError) {
+        setError(`Cleared ${Number(deletedCount) || 0} message(s) for everyone. Refresh once to sync this chat.`);
+      } else if (storageWarning) {
+        setError(`Cleared ${Number(deletedCount) || 0} message(s) for everyone. Some attachments may still remain.`);
       } else {
-        setError("Chat cleared for everyone.");
+        setError(`Chat cleared for everyone. ${Number(deletedCount) || 0} message(s) removed.`);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not clear this chat for everyone.");
+      setError(e instanceof Error ? "Could not clear this chat for everyone: " + e.message : "Could not clear this chat for everyone.");
     } finally {
       setClearingEveryone(false);
     }
