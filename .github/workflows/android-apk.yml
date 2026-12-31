@@ -1,4 +1,5 @@
 name: Build TEX CHAT Android APK
+# Produces a debug-installable APK for Android devices.
 
 on:
   workflow_dispatch:
