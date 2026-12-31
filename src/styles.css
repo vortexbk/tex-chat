@@ -1508,3 +1508,25 @@ html.tex-reduced-motion *,html.tex-reduced-motion *:before,html.tex-reduced-moti
   .app-shell .moment-compose-modal>.create-group-btn{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:48px;flex:0 0 auto;margin-top:8px;position:sticky;bottom:0;z-index:2}
   .app-shell .my-moment-create{min-height:70px}
 }
+
+
+/* Google OAuth sign-in */
+html body .login-panel .continue-google-button{
+  width:100%;min-height:49px;display:flex;align-items:center;justify-content:center;gap:12px;
+  border:1px solid #d7dce5;border-radius:10px;background:#fff;color:#202532;
+  font-size:13px;font-weight:650;transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+html body .login-panel .continue-google-button:hover{background:#f5f7fb;border-color:#aeb7c7;transform:translateY(-1px)}
+html body .login-panel .continue-google-button:disabled{opacity:.65;cursor:wait;transform:none}
+html body .login-panel .google-letter{
+  width:21px;height:21px;display:grid;place-items:center;border-radius:50%;
+  font:800 17px Arial,sans-serif;color:#4285f4;background:#fff;
+}
+html body .login-panel .login-divider{
+  display:flex;align-items:center;gap:12px;margin:19px 0;color:#7e8796;
+  font:9px 'DM Mono',monospace;letter-spacing:1px;
+}
+html body .login-panel .login-divider:before,
+html body .login-panel .login-divider:after{content:"";height:1px;flex:1;background:#2a303d}
+html body .login-panel .email-auth-button{margin-top:2px}
+html body .login-panel .email-auth-button svg{margin-left:auto}
