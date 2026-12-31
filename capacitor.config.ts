@@ -5,15 +5,20 @@ const config: CapacitorConfig = {
   appName: "TEX CHAT",
   webDir: "dist",
   server: {
-    url: "https://vortexbk.github.io/tex-chat/",
+    url: "https://tex-chat.vercel.app",
     cleartext: false,
     allowNavigation: [
-      "vortexbk.github.io",
+      "tex-chat.vercel.app",
+      "*.vercel.app",
       "*.supabase.co",
       "*.googleapis.com",
+      "accounts.google.com",
       "fonts.googleapis.com",
       "fonts.gstatic.com"
     ]
+  },
+  android: {
+    allowMixedContent: false
   }
 };
 
