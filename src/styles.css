@@ -1495,3 +1495,16 @@ html.tex-reduced-motion *,html.tex-reduced-motion *:before,html.tex-reduced-moti
 .owner-manual-duration b{font-size:10px;color:var(--text)}
 .owner-manual-duration small{font-size:9px;color:var(--muted)}
 @media(max-width:620px){.owner-user-controls.manual-suspension-controls{grid-template-columns:1fr}}
+
+
+/* Mobile access fixes: keep Owner Controls and Moment publishing reachable */
+@media(max-width:700px){
+  .app-shell .topbar{min-width:0;gap:8px}
+  .app-shell .top-actions{display:flex;align-items:center;gap:7px;min-width:0;max-width:72vw;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:4px 1px}
+  .app-shell .top-actions::-webkit-scrollbar{display:none}
+  .app-shell .owner-control-trigger{display:inline-flex!important;flex:0 0 auto!important}
+  .app-shell .moments-top-trigger,.app-shell .profile-entry-btn,.app-shell .top-actions>.icon-btn{flex:0 0 auto}
+  .app-shell .moment-compose-modal{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+  .app-shell .moment-compose-modal>.create-group-btn{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:48px;flex:0 0 auto;margin-top:8px;position:sticky;bottom:0;z-index:2}
+  .app-shell .my-moment-create{min-height:70px}
+}
