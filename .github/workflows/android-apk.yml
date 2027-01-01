@@ -49,6 +49,13 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Verify Android Browser plugin
+        run: |
+          npm ls @capacitor/browser
+          npx cap ls android
+          test -d node_modules/@capacitor/browser/android
+          grep -q "capacitor-browser" android/capacitor.settings.gradle
+
       - name: Build debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
