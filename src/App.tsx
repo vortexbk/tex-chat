@@ -268,6 +268,7 @@ export default function App() {
   const [voiceElapsedSeconds, setVoiceElapsedSeconds] = useState(0);
   const [incomingCall, setIncomingCall] = useState<CallSessionRow | null>(null);
   const [activeCall, setActiveCall] = useState<CallSessionRow | null>(null);
+  const [acceptingCall, setAcceptingCall] = useState(false);
   const [callPhase, setCallPhase] = useState<"idle" | "calling" | "connecting" | "connected" | "ended">("idle");
   const [callError, setCallError] = useState("");
   const [callLocalStream, setCallLocalStream] = useState<MediaStream | null>(null);
@@ -962,9 +963,9 @@ export default function App() {
   }
 
   async function acceptIncomingCall() {
-    if (!supabase || !user || !incomingCall || activeCall) return;
+    if (!supabase || !user || !incomingCall || activeCall || acceptingCall) return;
     const call = incomingCall;
-    setIncomingCall(null);
+    setAcceptingCall(true);
     setCallError("");
     setCallPhase("connecting");
     let stream: MediaStream | null = null;
@@ -977,10 +978,22 @@ export default function App() {
       callLocalStreamRef.current = stream;
       setCallLocalStream(stream);
       const peer = createCallPeerConnection(call, stream);
-      setActiveCall(call);
-      const { data: offerRow, error: offerLoadError } = await supabase.from("call_signals").select("payload").eq("call_id", call.id).eq("signal_type", "offer").eq("sender_id", call.caller_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
-      if (offerLoadError || !offerRow?.payload) throw offerLoadError || new Error("The caller's offer was not found. Ask them to call again.");
-      await peer.setRemoteDescription(new RTCSessionDescription(offerRow.payload as unknown as RTCSessionDescriptionInit));
+
+      // The caller creates the call row before it writes the WebRTC offer.
+      // Wait briefly for that offer instead of rejecting a valid call too early.
+      let offerPayload: Record<string, unknown> | null = null;
+      for (let attempt = 0; attempt < 24 && !offerPayload; attempt++) {
+        const { data: offerRow, error: offerLoadError } = await supabase.from("call_signals")
+          .select("payload").eq("call_id", call.id).eq("signal_type", "offer")
+          .eq("sender_id", call.caller_id).order("created_at", { ascending: false })
+          .limit(1).maybeSingle();
+        if (offerLoadError) throw offerLoadError;
+        if (offerRow?.payload) offerPayload = offerRow.payload as Record<string, unknown>;
+        else await new Promise(resolve => window.setTimeout(resolve, 250));
+      }
+      if (!offerPayload) throw new Error("The caller is still preparing the connection. Ask them to call again.");
+
+      await peer.setRemoteDescription(new RTCSessionDescription(offerPayload as unknown as RTCSessionDescriptionInit));
       const queued = pendingCallIceRef.current.splice(0);
       for (const candidate of queued) await peer.addIceCandidate(new RTCIceCandidate(candidate));
       const answer = await peer.createAnswer();
@@ -995,13 +1008,20 @@ export default function App() {
       if (answerError) throw answerError;
       const { error: statusError } = await supabase.from("call_sessions").update({ status: "accepted", updated_at: new Date().toISOString() }).eq("id", call.id);
       if (statusError) throw statusError;
+
+      // Only replace the incoming-call screen after the answer has been sent.
+      setActiveCall(call);
+      setIncomingCall(null);
     } catch (acceptError) {
       await supabase.from("call_sessions").update({ status: "rejected", ended_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", call.id);
       stream?.getTracks().forEach(track => track.stop());
       callLocalStreamRef.current = null;
       setCallLocalStream(null);
+      setIncomingCall(null);
       resetCallState();
       setError(acceptError instanceof Error ? acceptError.message : "Could not answer the call.");
+    } finally {
+      setAcceptingCall(false);
     }
   }
 
@@ -1748,7 +1768,7 @@ export default function App() {
         <p className="call-subtitle">is calling you...</p>
         <div className="incoming-call-actions">
           <button className="call-action-button decline" onClick={()=>void declineIncomingCall()}><PhoneOff size={19}/><span>Decline</span></button>
-          <button className="call-action-button accept" onClick={()=>void acceptIncomingCall()}><Phone size={19}/><span>Accept</span></button>
+          <button className="call-action-button accept" disabled={acceptingCall} onClick={()=>void acceptIncomingCall()}><Phone size={19}/><span>{acceptingCall?"Connecting...":"Accept"}</span></button>
         </div>
       </section>
     </div>}
