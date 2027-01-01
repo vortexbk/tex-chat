@@ -244,7 +244,8 @@ export default function App() {
   const [displayName, setDisplayName] = useState("");
   const [mode, setMode] = useState<"login" | "signup">("signup");
   const [uploading, setUploading] = useState(false);
-  const [recordingVoice, setRecordingVoice] = useState(false);\n  const [voiceElapsedSeconds, setVoiceElapsedSeconds] = useState(0);
+  const [recordingVoice, setRecordingVoice] = useState(false);
+  const [voiceElapsedSeconds, setVoiceElapsedSeconds] = useState(0);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const voiceChunksRef = useRef<Blob[]>([]);
   const voiceStreamRef = useRef<MediaStream | null>(null);
