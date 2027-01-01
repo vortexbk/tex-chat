@@ -1550,3 +1550,57 @@ html body .login-panel .email-auth-button svg{margin-left:auto}
 .light .voice-player{background:#f2efff;border-color:#ded8ff}
 .light .voice-player-meta{color:#667085}
 @media(prefers-reduced-motion:reduce){.voice-player.is-playing .voice-waveform span,.voice-rec-live-dot{animation:none}}
+
+
+/* TEX CHAT one-to-one voice and video calls */
+.conversation-tools .icon-btn:disabled{opacity:.45;cursor:not-allowed}
+.call-overlay{position:fixed;inset:0;z-index:1800;display:grid;place-items:center;padding:18px;background:rgba(5,7,13,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.call-dialog,.call-stage{position:relative;width:min(100%,540px);border:1px solid rgba(150,139,220,.2);border-radius:24px;background:linear-gradient(155deg,#1b1d2b,#10121b 72%);color:#f4f5fb;box-shadow:0 32px 100px rgba(0,0,0,.5);overflow:hidden}
+.call-dialog{padding:38px 28px 28px;text-align:center}
+.call-dialog-glow{position:absolute;left:50%;top:-140px;width:290px;height:290px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(116,103,217,.28),transparent 68%);pointer-events:none}
+.call-kind-orb{position:relative;width:76px;height:76px;display:grid;place-items:center;margin:0 auto 18px;border-radius:50%;background:rgba(124,109,224,.16);border:1px solid rgba(162,148,255,.28);color:#b6aaff;box-shadow:0 0 0 10px rgba(124,109,224,.05);animation:tex-call-pulse 1.8s ease-in-out infinite}
+.call-eyebrow{display:block;color:#a99cff;font:600 10px 'DM Mono',monospace;letter-spacing:1.6px}
+.call-dialog h2,.call-stage-header h2{position:relative;margin:9px 0 0;font-size:22px;font-weight:650;letter-spacing:-.4px}
+.call-subtitle{position:relative;margin:8px 0 25px;color:#a8adbd;font-size:13px}
+.incoming-call-actions{position:relative;display:flex;justify-content:center;gap:26px}
+.call-action-button{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:82px;padding:0;border:0;background:transparent;color:#e4e7f2;font-size:11px;cursor:pointer}
+.call-action-button svg{width:54px;height:54px;padding:17px;border-radius:50%;color:#fff}
+.call-action-button.decline svg{background:#c34c63;box-shadow:0 8px 26px rgba(195,76,99,.24)}
+.call-action-button.accept svg{background:#1f9b74;box-shadow:0 8px 26px rgba(31,155,116,.24)}
+.call-stage{width:min(100%,780px);min-height:min(720px,90dvh);display:flex;flex-direction:column}
+.call-stage-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 22px}
+.call-stage-header h2{font-size:17px}
+.call-live-state{padding:7px 10px;border-radius:100px;background:rgba(255,255,255,.07);color:#b5bac8;font:11px 'DM Mono',monospace;white-space:nowrap}
+.call-live-state.connected{background:rgba(25,154,116,.16);color:#7fddbf}
+.call-video-layout{position:relative;flex:1;min-height:300px;margin:0 14px;border-radius:18px;overflow:hidden;background:#080a11}
+.call-remote-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#080a11}
+.call-local-video{position:absolute;right:14px;bottom:14px;width:clamp(100px,23%,180px);aspect-ratio:3/4;object-fit:cover;border:1px solid rgba(255,255,255,.24);border-radius:14px;background:#171a27;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.call-video-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#e4e7f2}
+.call-video-placeholder .call-kind-orb{margin:0 0 6px}
+.call-video-placeholder span{color:#9aa1b1;font-size:12px}
+.call-audio-waiting{flex:1;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px}
+.call-audio-avatar{width:112px;height:112px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#6e63c4,#283c62);border:1px solid rgba(255,255,255,.2);font-size:34px;font-weight:650;box-shadow:0 0 0 12px rgba(122,108,218,.06),0 0 0 24px rgba(122,108,218,.035)}
+.call-audio-wave{height:42px;display:flex;align-items:center;gap:5px}
+.call-audio-wave i{display:block;width:4px;height:12px;border-radius:6px;background:#9d91f1;opacity:.72;animation:tex-call-wave .65s ease-in-out infinite alternate}
+.call-audio-wave i:nth-child(3n){animation-delay:.18s}.call-audio-wave i:nth-child(2n){animation-delay:.32s}.call-audio-wave i:nth-child(4n){animation-delay:.45s}
+.call-audio-waiting p{color:#aab0c0;font-size:12px}
+.call-audio-waiting audio{display:none}
+.call-inline-error{margin:0 20px;color:#f0a4b3;font-size:11px;text-align:center}
+.call-controls{display:flex;align-items:center;justify-content:center;gap:17px;padding:22px 16px 26px}
+.call-control-button{min-width:70px;display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:transparent;color:#d5d9e6;font-size:10px;cursor:pointer}
+.call-control-button svg{width:48px;height:48px;padding:14px;border-radius:50%;background:rgba(255,255,255,.09)}
+.call-control-button.is-on svg{background:rgba(190,144,58,.28);color:#ffd58a}
+.call-control-button.end svg{background:#c34c63;color:#fff;box-shadow:0 8px 24px rgba(195,76,99,.22)}
+@keyframes tex-call-pulse{0%,100%{box-shadow:0 0 0 8px rgba(124,109,224,.05)}50%{box-shadow:0 0 0 16px rgba(124,109,224,.1)}}
+@keyframes tex-call-wave{from{transform:scaleY(.45);opacity:.5}to{transform:scaleY(1.45);opacity:1}}
+@media(max-width:600px){
+  .call-overlay{padding:10px}
+  .call-dialog{padding:34px 20px 24px}
+  .call-stage{width:100%;min-height:min(760px,94dvh);border-radius:20px}
+  .call-stage-header{padding:16px}
+  .call-stage-header h2{font-size:15px}
+  .call-video-layout{min-height:260px;margin:0 9px}
+  .call-local-video{right:9px;bottom:9px;width:112px}
+  .call-controls{gap:11px;padding:18px 10px 22px}
+}
+@media(prefers-reduced-motion:reduce){.call-kind-orb,.call-audio-wave i{animation:none}}
