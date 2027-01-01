@@ -3,7 +3,7 @@ import { createClient, type User } from "@supabase/supabase-js";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
-import { ArrowLeft, ArrowUpRight, Bot, Camera, Eye, EyeOff, CheckCheck, Clock3, Copy, Edit3, Heart, Languages, LogOut, MessageCircle, Mic, Moon, MoreHorizontal, Paperclip, Pin, Plus, Reply, Search, Send, ShieldCheck, Smile, Sparkles, Square, Sun, Trash2, Users, WandSparkles, X, Settings2, ChevronRight, Bell, Lock, Palette, Database, Accessibility, ListChecks, MessageSquare, Pencil, Eraser, Undo2, Play, Pause } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Bot, Camera, Eye, EyeOff, CheckCheck, Clock3, Copy, Edit3, Heart, Languages, LogOut, MessageCircle, Mic, Moon, MoreHorizontal, Paperclip, Pin, Plus, Reply, Search, Send, ShieldCheck, Smile, Sparkles, Square, Sun, Trash2, Users, WandSparkles, X, Settings2, ChevronRight, Bell, Lock, Palette, Database, Accessibility, ListChecks, MessageSquare, Pencil, Eraser, Undo2, Play, Pause, Phone, PhoneOff, Video, MicOff, CameraOff } from "lucide-react";
 import type { ChatMessage, ChatUser, Conversation } from "./types";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -15,6 +15,26 @@ const initials = (name: string) => (name || "T").split(" ").slice(0, 2).map(x =>
 const wallpaperOptions = [{ id: "none", label: "Default", background: "" }, { id: "mint", label: "Soft mint", background: "linear-gradient(135deg,#dcefe3,#edf6ef)" }, { id: "dusk", label: "Dusk", background: "linear-gradient(135deg,#d9d7ef,#eee8f4)" }, { id: "sand", label: "Warm sand", background: "linear-gradient(135deg,#f1e4d2,#f8efe4)" }, { id: "ocean", label: "Ocean", background: "linear-gradient(135deg,#d7e8f0,#eaf2f5)" }];
 type MomentItem = { id: string; user_id: string; text: string; media_path: string | null; background: string; created_at: string; expires_at: string; display_name: string; avatar_url: string; media_url?: string; like_count: number; liked_by_me: boolean };
 type OwnerManagedUser = { id: string; email: string; created_at: string; last_sign_in_at: string | null; display_name: string; avatar_url: string; online: boolean; last_seen: string | null; suspended: boolean; suspended_until: string | null; reason: string };
+type CallSessionRow = {
+  id: string;
+  conversation_id: string;
+  caller_id: string;
+  callee_id: string;
+  call_type: "audio" | "video";
+  status: "ringing" | "accepted" | "rejected" | "ended" | "missed";
+  created_at: string;
+  updated_at: string;
+  ended_at: string | null;
+  caller_name?: string;
+};
+type CallSignalRow = {
+  id: number;
+  call_id: string;
+  sender_id: string;
+  recipient_id: string;
+  signal_type: "offer" | "answer" | "ice-candidate";
+  payload: Record<string, unknown>;
+};
 
 function formatVoiceTime(seconds: number) {
   const safe = Math.max(0, Math.floor(seconds || 0));
@@ -246,6 +266,23 @@ export default function App() {
   const [uploading, setUploading] = useState(false);
   const [recordingVoice, setRecordingVoice] = useState(false);
   const [voiceElapsedSeconds, setVoiceElapsedSeconds] = useState(0);
+  const [incomingCall, setIncomingCall] = useState<CallSessionRow | null>(null);
+  const [activeCall, setActiveCall] = useState<CallSessionRow | null>(null);
+  const [callPhase, setCallPhase] = useState<"idle" | "calling" | "connecting" | "connected" | "ended">("idle");
+  const [callLocalStream, setCallLocalStream] = useState<MediaStream | null>(null);
+  const [callRemoteStream, setCallRemoteStream] = useState<MediaStream | null>(null);
+  const [callMuted, setCallMuted] = useState(false);
+  const [callCameraOff, setCallCameraOff] = useState(false);
+  const [callElapsedSeconds, setCallElapsedSeconds] = useState(0);
+  const callPeerRef = useRef<RTCPeerConnection | null>(null);
+  const callSignalsChannelRef = useRef<ReturnType<NonNullable<typeof supabase>["channel"]> | null>(null);
+  const callLocalStreamRef = useRef<MediaStream | null>(null);
+  const callRemoteStreamRef = useRef<MediaStream | null>(null);
+  const pendingCallIceRef = useRef<RTCIceCandidateInit[]>([]);
+  const processedCallSignalsRef = useRef<Set<number>>(new Set());
+  const callRemoteVideoRef = useRef<HTMLVideoElement>(null);
+  const callLocalVideoRef = useRef<HTMLVideoElement>(null);
+  const callRemoteAudioRef = useRef<HTMLAudioElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const voiceChunksRef = useRef<Blob[]>([]);
   const voiceStreamRef = useRef<MediaStream | null>(null);
@@ -349,6 +386,116 @@ export default function App() {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
     return () => { alive = false; data.subscription.unsubscribe(); void supabase!.removeChannel(channel); };
   }, []);
+
+  useEffect(() => {
+    if (!supabase || !user) {
+      setIncomingCall(null);
+      return;
+    }
+    let alive = true;
+    const receiveIncoming = async (row: CallSessionRow) => {
+      if (!alive || row.status !== "ringing" || row.callee_id !== user.id) return;
+      const { data: callerProfile } = await supabase.from("profiles").select("display_name").eq("id", row.caller_id).maybeSingle();
+      if (!alive) return;
+      setIncomingCall({ ...row, caller_name: callerProfile?.display_name || "TEX CHAT member" });
+    };
+    const channel = supabase.channel("tex-chat-incoming-calls-" + user.id)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_sessions", filter: "callee_id=eq." + user.id }, payload => {
+        void receiveIncoming(payload.new as CallSessionRow);
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "call_sessions", filter: "callee_id=eq." + user.id }, payload => {
+        const row = payload.new as CallSessionRow;
+        if (row.status !== "ringing") setIncomingCall(current => current?.id === row.id ? null : current);
+      })
+      .subscribe();
+    const recentSince = new Date(Date.now() - 45000).toISOString();
+    void supabase.from("call_sessions").select("*").eq("callee_id", user.id).eq("status", "ringing").gte("created_at", recentSince).order("created_at", { ascending: false }).limit(1)
+      .then(({ data, error: callLoadError }) => {
+        if (callLoadError) console.warn("Could not load incoming calls:", callLoadError.message);
+        if (alive && data?.[0]) void receiveIncoming(data[0] as CallSessionRow);
+      });
+    return () => {
+      alive = false;
+      void supabase!.removeChannel(channel);
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!supabase || !user || !activeCall) return;
+    const processed = processedCallSignalsRef.current;
+    const handleSignal = async (signal: CallSignalRow) => {
+      if (signal.recipient_id !== user.id || processed.has(signal.id)) return;
+      processed.add(signal.id);
+      const peer = callPeerRef.current;
+      try {
+        if (signal.signal_type === "answer" && peer && peer.signalingState === "have-local-offer") {
+          await peer.setRemoteDescription(new RTCSessionDescription(signal.payload as RTCSessionDescriptionInit));
+          const queued = pendingCallIceRef.current.splice(0);
+          for (const candidate of queued) await peer.addIceCandidate(new RTCIceCandidate(candidate));
+        } else if (signal.signal_type === "ice-candidate") {
+          const candidate = signal.payload as RTCIceCandidateInit;
+          if (peer?.remoteDescription) await peer.addIceCandidate(new RTCIceCandidate(candidate));
+          else pendingCallIceRef.current.push(candidate);
+        }
+      } catch (signalError) {
+        setCallError(signalError instanceof Error ? signalError.message : "Call connection signal failed.");
+      }
+    };
+    const channel = supabase.channel("tex-chat-call-signals-" + activeCall.id + "-" + user.id)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: "call_id=eq." + activeCall.id }, payload => {
+        void handleSignal(payload.new as CallSignalRow);
+      })
+      .subscribe(status => {
+        if (status === "SUBSCRIBED") {
+          void supabase.from("call_signals").select("*").eq("call_id", activeCall.id).eq("recipient_id", user.id).order("created_at", { ascending: true })
+            .then(({ data, error: signalLoadError }) => {
+              if (signalLoadError) setCallError(signalLoadError.message);
+              (data || []).forEach(signal => void handleSignal(signal as CallSignalRow));
+            });
+        }
+      });
+    callSignalsChannelRef.current = channel;
+    const statusChannel = supabase.channel("tex-chat-call-status-" + activeCall.id + "-" + user.id)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "call_sessions", filter: "id=eq." + activeCall.id }, payload => {
+        const row = payload.new as CallSessionRow;
+        if (row.status === "accepted" && user.id === row.caller_id) setCallPhase("connecting");
+        if (["rejected", "ended", "missed"].includes(row.status)) {
+          setCallPhase("ended");
+          setCallError(row.status === "rejected" ? "The call was declined." : row.status === "missed" ? "The call was not answered." : "The other person ended the call.");
+          window.setTimeout(() => resetCallState(), 1300);
+        }
+      }).subscribe();
+    return () => {
+      if (callSignalsChannelRef.current === channel) callSignalsChannelRef.current = null;
+      void supabase!.removeChannel(channel);
+      void supabase!.removeChannel(statusChannel);
+    };
+  }, [activeCall?.id, user?.id]);
+
+  useEffect(() => {
+    if (!callRemoteStream) return;
+    const remoteVideo = callRemoteVideoRef.current;
+    const remoteAudio = callRemoteAudioRef.current;
+    if (remoteVideo && activeCall?.call_type === "video") remoteVideo.srcObject = callRemoteStream;
+    if (remoteAudio && activeCall?.call_type === "audio") remoteAudio.srcObject = callRemoteStream;
+    if (remoteVideo && activeCall?.call_type === "video") void remoteVideo.play().catch(() => undefined);
+    if (remoteAudio && activeCall?.call_type === "audio") void remoteAudio.play().catch(() => undefined);
+  }, [callRemoteStream, activeCall?.call_type]);
+
+  useEffect(() => {
+    if (!callLocalStream || activeCall?.call_type !== "video" || !callLocalVideoRef.current) return;
+    callLocalVideoRef.current.srcObject = callLocalStream;
+    void callLocalVideoRef.current.play().catch(() => undefined);
+  }, [callLocalStream, activeCall?.call_type]);
+
+  useEffect(() => {
+    if (callPhase !== "connected") {
+      setCallElapsedSeconds(0);
+      return;
+    }
+    const timer = window.setInterval(() => setCallElapsedSeconds(value => value + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [callPhase]);
 
   useEffect(() => {
     if (user && user.id !== OWNER_USER_ID) setOwnerAccessRequested(false);
@@ -652,6 +799,182 @@ export default function App() {
     if (hours < 24) return `Last seen ${hours}h ago`;
     return "Offline";
   };
+
+  function resetCallState() {
+    callPeerRef.current?.close();
+    callPeerRef.current = null;
+    callLocalStreamRef.current?.getTracks().forEach(track => track.stop());
+    callLocalStreamRef.current = null;
+    callRemoteStreamRef.current = null;
+    pendingCallIceRef.current = [];
+    processedCallSignalsRef.current.clear();
+    setCallLocalStream(null);
+    setCallRemoteStream(null);
+    setCallMuted(false);
+    setCallCameraOff(false);
+    setCallElapsedSeconds(0);
+    setCallPhase("idle");
+    setActiveCall(null);
+  }
+
+  function createCallPeerConnection(call: CallSessionRow, stream: MediaStream) {
+    if (!supabase || !user) throw new Error("Sign in before starting a call.");
+    const recipientId = call.caller_id === user.id ? call.callee_id : call.caller_id;
+    const peer = new RTCPeerConnection({
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ],
+      iceCandidatePoolSize: 8
+    });
+    stream.getTracks().forEach(track => peer.addTrack(track, stream));
+    peer.onicecandidate = event => {
+      if (!event.candidate) return;
+      void supabase.from("call_signals").insert({
+        call_id: call.id,
+        sender_id: user.id,
+        recipient_id: recipientId,
+        signal_type: "ice-candidate",
+        payload: event.candidate.toJSON()
+      }).then(({ error: insertError }) => {
+        if (insertError) setCallError(insertError.message);
+      });
+    };
+    peer.ontrack = event => {
+      const remote = event.streams?.[0] || new MediaStream([event.track]);
+      callRemoteStreamRef.current = remote;
+      setCallRemoteStream(remote);
+    };
+    peer.onconnectionstatechange = () => {
+      if (peer.connectionState === "connected") setCallPhase("connected");
+      else if (["new", "connecting", "disconnected"].includes(peer.connectionState)) setCallPhase("connecting");
+      else if (peer.connectionState === "failed") setCallError("Call connection failed. Try another network and call again.");
+    };
+    callPeerRef.current = peer;
+    return peer;
+  }
+
+  async function startCall(callType: "audio" | "video") {
+    if (!supabase || !user || !active) return;
+    if (active.isGroup) { setError("Voice and video calls are currently available in one-to-one chats."); return; }
+    if (activeCall || incomingCall) { setError("Finish the current call before starting another one."); return; }
+    const calleeId = active.members.find(memberId => memberId !== user.id);
+    if (!calleeId) { setError("Could not find the other member in this conversation."); return; }
+    let stream: MediaStream | null = null;
+    let createdCall: CallSessionRow | null = null;
+    try {
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error("Microphone and camera access requires the secure HTTPS app.");
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+        video: callType === "video" ? { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } } : false
+      });
+      callLocalStreamRef.current = stream;
+      setCallLocalStream(stream);
+      const { data, error: createError } = await supabase.from("call_sessions").insert({
+        conversation_id: active.id,
+        caller_id: user.id,
+        callee_id: calleeId,
+        call_type: callType,
+        status: "ringing"
+      }).select("*").single();
+      if (createError || !data) throw createError || new Error("Could not create the call.");
+      createdCall = data as CallSessionRow;
+      const peer = createCallPeerConnection(createdCall, stream);
+      setActiveCall(createdCall);
+      setCallPhase("calling");
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+      const { error: offerError } = await supabase.from("call_signals").insert({
+        call_id: createdCall.id,
+        sender_id: user.id,
+        recipient_id: calleeId,
+        signal_type: "offer",
+        payload: peer.localDescription?.toJSON() || offer
+      });
+      if (offerError) throw offerError;
+    } catch (callStartError) {
+      if (createdCall) {
+        await supabase.from("call_sessions").update({ status: "missed", ended_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", createdCall.id);
+      }
+      stream?.getTracks().forEach(track => track.stop());
+      callLocalStreamRef.current = null;
+      setCallLocalStream(null);
+      resetCallState();
+      setError(callStartError instanceof Error ? callStartError.message : "Could not start the call.");
+    }
+  }
+
+  async function acceptIncomingCall() {
+    if (!supabase || !user || !incomingCall || activeCall) return;
+    const call = incomingCall;
+    setIncomingCall(null);
+    setCallError("");
+    setCallPhase("connecting");
+    let stream: MediaStream | null = null;
+    try {
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error("Microphone and camera access requires the secure HTTPS app.");
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+        video: call.call_type === "video" ? { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } } : false
+      });
+      callLocalStreamRef.current = stream;
+      setCallLocalStream(stream);
+      const peer = createCallPeerConnection(call, stream);
+      setActiveCall(call);
+      const { data: offerRow, error: offerLoadError } = await supabase.from("call_signals").select("payload").eq("call_id", call.id).eq("signal_type", "offer").eq("sender_id", call.caller_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (offerLoadError || !offerRow?.payload) throw offerLoadError || new Error("The caller's offer was not found. Ask them to call again.");
+      await peer.setRemoteDescription(new RTCSessionDescription(offerRow.payload as RTCSessionDescriptionInit));
+      const queued = pendingCallIceRef.current.splice(0);
+      for (const candidate of queued) await peer.addIceCandidate(new RTCIceCandidate(candidate));
+      const answer = await peer.createAnswer();
+      await peer.setLocalDescription(answer);
+      const { error: answerError } = await supabase.from("call_signals").insert({
+        call_id: call.id,
+        sender_id: user.id,
+        recipient_id: call.caller_id,
+        signal_type: "answer",
+        payload: peer.localDescription?.toJSON() || answer
+      });
+      if (answerError) throw answerError;
+      const { error: statusError } = await supabase.from("call_sessions").update({ status: "accepted", updated_at: new Date().toISOString() }).eq("id", call.id);
+      if (statusError) throw statusError;
+    } catch (acceptError) {
+      await supabase.from("call_sessions").update({ status: "rejected", ended_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", call.id);
+      stream?.getTracks().forEach(track => track.stop());
+      callLocalStreamRef.current = null;
+      setCallLocalStream(null);
+      resetCallState();
+      setError(acceptError instanceof Error ? acceptError.message : "Could not answer the call.");
+    }
+  }
+
+  async function declineIncomingCall() {
+    if (!supabase || !incomingCall) return;
+    const call = incomingCall;
+    setIncomingCall(null);
+    const { error: declineError } = await supabase.from("call_sessions").update({ status: "rejected", ended_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", call.id);
+    if (declineError) setError(declineError.message);
+  }
+
+  async function endCall() {
+    if (activeCall && supabase) {
+      const { error: endError } = await supabase.from("call_sessions").update({ status: "ended", ended_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", activeCall.id);
+      if (endError) setError(endError.message);
+    }
+    resetCallState();
+  }
+
+  function toggleCallMute() {
+    const next = !callMuted;
+    callLocalStreamRef.current?.getAudioTracks().forEach(track => { track.enabled = !next; });
+    setCallMuted(next);
+  }
+
+  function toggleCallCamera() {
+    const next = !callCameraOff;
+    callLocalStreamRef.current?.getVideoTracks().forEach(track => { track.enabled = !next; });
+    setCallCameraOff(next);
+  }
 
   async function loadMoments() {
     if (!supabase || !user) return;
@@ -1332,7 +1655,7 @@ export default function App() {
         <textarea value={aiInput} onChange={e=>setAiInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void sendToTexAI();}}} placeholder={aiMode==="ask"?"Ask TEX AI anything...":aiMode==="rewrite"?"Paste a message to rewrite...":aiMode==="translate"?"Enter text to translate...":aiMode==="summarize"?"Optional: paste text, or summarize the open conversation...":"Open a conversation, then generate reply ideas..."} maxLength={4000}/>
         <div className="tex-ai-composer-footer"><span>AI can make mistakes. Review important information.</span><button className="send-btn" onClick={()=>void sendToTexAI()} disabled={aiBusy || (aiMode!=="smart" && aiMode!=="summarize" && !aiInput.trim())}><Send size={17}/></button></div>
       </div>
-    </div> : active?<><div className="conversation-header"><button className="mobile-chat-back" onClick={()=>setActive(null)} aria-label="Back to chats"><ArrowLeft size={20}/></button><button className="avatar large profile-view-trigger" onClick={()=>{const person=people.find(p=>p.displayName===active.title)||activePerson;if(person)setViewingProfile(person);}} title="View profile" aria-label={"View "+active.title+" profile"}>{people.find(p=>p.displayName===active.title)?.photoURL ? <img src={people.find(p=>p.displayName===active.title)!.photoURL} alt={active.title}/> : initials(active.title)}</button><div><h2>{active.title}</h2><p className={activePerson?.online?"presence-label is-online":"presence-label"}><i/> {presenceLabel(activePerson)}</p></div><div className="conversation-tools"><button className="icon-btn" onClick={()=>{setMessageSearchOpen(v=>!v);setMessageSearch("");}} title="Search messages"><Search size={18}/></button><button className="icon-btn" onClick={()=>setChatInfoOpen(true)} title="Conversation details"><Users size={18}/></button><button className="icon-btn" onClick={()=>setChatMenuOpen(v=>!v)} title="More options"><MoreHorizontal size={18}/></button></div></div>{chatMenuOpen&&<div className="chat-menu"><button onClick={()=>{setChatInfoOpen(true);setChatMenuOpen(false);}}>View conversation details</button><button onClick={()=>{setMessageSearchOpen(true);setChatMenuOpen(false);}}>Search messages</button><button onClick={()=>void clearActiveChat()}>Clear chat for me</button>{(!active.isGroup||["owner","admin"].includes(active.memberRoles?.[user.id]||""))&&<button className="danger-menu-item" disabled={clearingEveryone} onClick={()=>void clearActiveChatForEveryone()}>{clearingEveryone?"Clearing...":"Clear chat for everyone"}</button>}{active.isGroup&&active.memberRoles?.[user.id]==="owner"&&<button className="danger-menu-item" onClick={()=>void deleteActiveGroup()}>Delete group for everyone</button>}<button onClick={()=>{setActive(null);setChatMenuOpen(false);}}>Close conversation</button></div>}{messageSearchOpen&&<div className="message-search"><Search size={16}/><input autoFocus value={messageSearch} onChange={e=>setMessageSearch(e.target.value)} placeholder="Search in this conversation..."/><button className="icon-btn" onClick={()=>{setMessageSearchOpen(false);setMessageSearch("");}}><X size={16}/></button></div>}<div className="message-area" style={{ backgroundImage: chatWallpaper === "custom" && customWallpaper ? `linear-gradient(#ffffff55,#ffffff55),url("${customWallpaper}")` : wallpaperOptions.find(option => option.id === chatWallpaper)?.background || undefined, backgroundSize: "cover", backgroundPosition: "center" }}>{messages.filter(m=>m.pinnedAt).length>0&&<div className="pinned-message-banner"><Pin size={15}/><div><b>Pinned message</b><span>{messages.filter(m=>m.pinnedAt).sort((x,y)=>(y.pinnedAt||0)-(x.pinnedAt||0))[0].text||"Pinned attachment"}</span></div></div>}{!visibleMessages.length?<div className="first-message"><div className="first-icon"><MessageCircle size={25}/></div><h3>This is where it begins.</h3><p>Send a message to start the conversation.</p></div> :visibleMessages.map(m=><div key={m.id} className={"message-row "+(m.senderId===user.id?"mine":"")}><div className="message-bubble">{m.replyToId&&<div className="reply-quote"><b>Replying to {messages.find(x=>x.id===m.replyToId)?.senderName || "message"}</b><span>{messages.find(x=>x.id===m.replyToId)?.text || "Original message"}</span></div>}{m.senderId!==user.id&&<b className="sender-name">{m.senderName}</b>}{m.type==="image"&&m.fileUrl?<a href={m.fileUrl} target="_blank" rel="noreferrer"><img src={m.fileUrl} alt={m.fileName||"Shared image"} style={{maxWidth:"min(300px,60vw)",maxHeight:260,borderRadius:8,display:"block"}}/></a>:m.type==="file"&&m.fileUrl?<a href={m.fileUrl} target="_blank" rel="noreferrer"><Paperclip size={17}/>{m.fileName||m.text}</a>:m.type==="audio"&&m.fileUrl?<VoiceMessagePlayer src={m.fileUrl}/>:<p>{m.text}</p>}<div className="message-time">{new Date(m.createdAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})} {m.editedAt&&<span className="edited-label">Edited</span>} {m.senderId===user.id&&<span className={"read-receipt "+((messageReads[m.id]||[]).some(id=>id!==user.id)?"seen":"")} title={(messageReads[m.id]||[]).filter(id=>id!==user.id).length ? (active.isGroup ? "Seen by "+(messageReads[m.id]||[]).filter(id=>id!==user.id).length+" member(s)" : "Seen") : "Sent"}><CheckCheck size={13}/>{(messageReads[m.id]||[]).some(id=>id!==user.id)&&<small>{active.isGroup?"Seen by "+(messageReads[m.id]||[]).filter(id=>id!==user.id).length:"Seen"}</small>}</span>}</div><div className="message-reactions">{(messageReactions[m.id] || []).map(reaction=><button key={reaction.emoji} className={"reaction-chip "+(reaction.mine?"mine":"")} onClick={()=>void toggleMessageReaction(m,reaction.emoji)} title={reaction.mine?"Remove your reaction":"React with "+reaction.emoji}>{reaction.emoji}<span>{reaction.count}</span></button>)}<div className="reaction-picker">{["❤️","😂","👍","🔥","😮","😢"].map(emoji=><button key={emoji} onClick={()=>void toggleMessageReaction(m,emoji)} title={"React "+emoji}>{emoji}</button>)}</div></div><div className="message-actions">{(!active.isGroup||["owner","admin"].includes(active.memberRoles?.[user.id]||""))&&<button className={"message-reply-btn "+(m.pinnedAt?"pin-active":"")} onClick={()=>void togglePinMessage(m)} title={m.pinnedAt?"Unpin message":"Pin message"}><Pin size={13}/> {m.pinnedAt?"Unpin":"Pin"}</button>}<button className="message-reply-btn" onClick={()=>setReplyingTo(m)} title="Reply to message"><Reply size={13}/> Reply</button>{m.senderId===user.id&&m.type==="text"&&<button className="message-reply-btn" onClick={()=>void editMessage(m)} title="Edit message"><Edit3 size={13}/> Edit</button>}<button className="message-reply-btn" onClick={()=>void copyMessage(m)} title="Copy message"><Copy size={13}/> Copy</button>{m.type==="text"&&<button className="message-reply-btn" onClick={()=>setForwardingMessage(m)} title="Forward message"><ArrowUpRight size={13}/> Forward</button>}{(m.senderId===user.id||(active.isGroup&&["owner","admin"].includes(active.memberRoles?.[user.id]||"")))&&<button className="message-reply-btn" onClick={()=>void deleteMessage(m)} title="Delete message"><Trash2 size={13}/> Delete</button>}</div></div></div>)}</div><div className="composer-wrap">{replyingTo&&<div className="replying-preview"><div><b>Replying to {replyingTo.senderName}</b><span>{replyingTo.text || "Attachment"}</span></div><button className="icon-btn" onClick={()=>setReplyingTo(null)} title="Cancel reply"><X size={15}/></button></div>}<div className="composer"><button className="icon-btn" onClick={()=>setDoodleOpen(true)} title="Open doodle mode"><Pencil size={18}/></button><button className="icon-btn" onClick={()=>fileInput.current?.click()} title="Attachment"><Paperclip size={18}/></button><input ref={fileInput} hidden type="file" accept="image/*,.pdf,.txt,.doc,.docx" onChange={e=>void uploadAttachment(e.target.files?.[0])}/><input value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();void sendMessage();}}} placeholder={uploading?"Uploading file...":"Write a message..."} disabled={uploading}/><button className="icon-btn" onClick={()=>setEmojiOpen(v=>!v)} title="Add emoji"><Smile size={18}/></button>{recordingVoice?<button className="send-btn voice-stop-btn is-recording" onClick={stopVoiceRecording} title="Stop and send voice message"><span className="voice-rec-live-dot"/><span className="voice-rec-clock">{formatVoiceTime(voiceElapsedSeconds)}</span><Square size={14}/></button>:<button className="icon-btn" onClick={()=>void startVoiceRecording()} disabled={uploading} title="Record voice message"><Mic size={18}/></button>}<button className="send-btn" onClick={()=>void sendMessage()} disabled={!draft.trim()||uploading}><Send size={17}/></button></div>{emojiOpen&&<div className="emoji-picker">{["😀","😁","😂","😊","😍","🥳","👍","❤️","🔥","🙏","🎉","✨","😎","🤝","💯","😢"].map(emoji=><button key={emoji} onClick={()=>{setDraft(old=>old+emoji);setEmojiOpen(false);}}>{emoji}</button>)}</div>}<div className="composer-hint">ENTER TO SEND <span>•</span> REAL-TIME SYNC</div></div></>:<div className="welcome-panel"><div className="welcome-grid"/><div className="welcome-content"><div className="welcome-icon"><MessageCircle size={30}/></div><p className="eyebrow">A BETTER WAY TO TALK</p><h1>Make room for<br/><em>good conversations.</em></h1><p>Choose a conversation or start a new one.</p><button className="primary-button" onClick={()=>setPeopleOpen(true)}>Start a conversation <ArrowUpRight size={16}/></button><div className="welcome-note"><span><ShieldCheck size={14}/> PRIVATE CHATS</span><span><CheckCheck size={14}/> REAL-TIME SYNC</span></div></div></div>}
+    </div> : active?<><div className="conversation-header"><button className="mobile-chat-back" onClick={()=>setActive(null)} aria-label="Back to chats"><ArrowLeft size={20}/></button><button className="avatar large profile-view-trigger" onClick={()=>{const person=people.find(p=>p.displayName===active.title)||activePerson;if(person)setViewingProfile(person);}} title="View profile" aria-label={"View "+active.title+" profile"}>{people.find(p=>p.displayName===active.title)?.photoURL ? <img src={people.find(p=>p.displayName===active.title)!.photoURL} alt={active.title}/> : initials(active.title)}</button><div><h2>{active.title}</h2><p className={activePerson?.online?"presence-label is-online":"presence-label"}><i/> {presenceLabel(activePerson)}</p></div><div className="conversation-tools">{!active.isGroup&&<><button className="icon-btn" onClick={()=>void startCall("audio")} disabled={!!activeCall||!!incomingCall} title="Start voice call"><Phone size={18}/></button><button className="icon-btn" onClick={()=>void startCall("video")} disabled={!!activeCall||!!incomingCall} title="Start video call"><Video size={18}/></button></>}<button className="icon-btn" onClick={()=>{setMessageSearchOpen(v=>!v);setMessageSearch("");}} title="Search messages"><Search size={18}/></button><button className="icon-btn" onClick={()=>setChatInfoOpen(true)} title="Conversation details"><Users size={18}/></button><button className="icon-btn" onClick={()=>setChatMenuOpen(v=>!v)} title="More options"><MoreHorizontal size={18}/></button></div></div>{chatMenuOpen&&<div className="chat-menu"><button onClick={()=>{setChatInfoOpen(true);setChatMenuOpen(false);}}>View conversation details</button><button onClick={()=>{setMessageSearchOpen(true);setChatMenuOpen(false);}}>Search messages</button><button onClick={()=>void clearActiveChat()}>Clear chat for me</button>{(!active.isGroup||["owner","admin"].includes(active.memberRoles?.[user.id]||""))&&<button className="danger-menu-item" disabled={clearingEveryone} onClick={()=>void clearActiveChatForEveryone()}>{clearingEveryone?"Clearing...":"Clear chat for everyone"}</button>}{active.isGroup&&active.memberRoles?.[user.id]==="owner"&&<button className="danger-menu-item" onClick={()=>void deleteActiveGroup()}>Delete group for everyone</button>}<button onClick={()=>{setActive(null);setChatMenuOpen(false);}}>Close conversation</button></div>}{messageSearchOpen&&<div className="message-search"><Search size={16}/><input autoFocus value={messageSearch} onChange={e=>setMessageSearch(e.target.value)} placeholder="Search in this conversation..."/><button className="icon-btn" onClick={()=>{setMessageSearchOpen(false);setMessageSearch("");}}><X size={16}/></button></div>}<div className="message-area" style={{ backgroundImage: chatWallpaper === "custom" && customWallpaper ? `linear-gradient(#ffffff55,#ffffff55),url("${customWallpaper}")` : wallpaperOptions.find(option => option.id === chatWallpaper)?.background || undefined, backgroundSize: "cover", backgroundPosition: "center" }}>{messages.filter(m=>m.pinnedAt).length>0&&<div className="pinned-message-banner"><Pin size={15}/><div><b>Pinned message</b><span>{messages.filter(m=>m.pinnedAt).sort((x,y)=>(y.pinnedAt||0)-(x.pinnedAt||0))[0].text||"Pinned attachment"}</span></div></div>}{!visibleMessages.length?<div className="first-message"><div className="first-icon"><MessageCircle size={25}/></div><h3>This is where it begins.</h3><p>Send a message to start the conversation.</p></div> :visibleMessages.map(m=><div key={m.id} className={"message-row "+(m.senderId===user.id?"mine":"")}><div className="message-bubble">{m.replyToId&&<div className="reply-quote"><b>Replying to {messages.find(x=>x.id===m.replyToId)?.senderName || "message"}</b><span>{messages.find(x=>x.id===m.replyToId)?.text || "Original message"}</span></div>}{m.senderId!==user.id&&<b className="sender-name">{m.senderName}</b>}{m.type==="image"&&m.fileUrl?<a href={m.fileUrl} target="_blank" rel="noreferrer"><img src={m.fileUrl} alt={m.fileName||"Shared image"} style={{maxWidth:"min(300px,60vw)",maxHeight:260,borderRadius:8,display:"block"}}/></a>:m.type==="file"&&m.fileUrl?<a href={m.fileUrl} target="_blank" rel="noreferrer"><Paperclip size={17}/>{m.fileName||m.text}</a>:m.type==="audio"&&m.fileUrl?<VoiceMessagePlayer src={m.fileUrl}/>:<p>{m.text}</p>}<div className="message-time">{new Date(m.createdAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})} {m.editedAt&&<span className="edited-label">Edited</span>} {m.senderId===user.id&&<span className={"read-receipt "+((messageReads[m.id]||[]).some(id=>id!==user.id)?"seen":"")} title={(messageReads[m.id]||[]).filter(id=>id!==user.id).length ? (active.isGroup ? "Seen by "+(messageReads[m.id]||[]).filter(id=>id!==user.id).length+" member(s)" : "Seen") : "Sent"}><CheckCheck size={13}/>{(messageReads[m.id]||[]).some(id=>id!==user.id)&&<small>{active.isGroup?"Seen by "+(messageReads[m.id]||[]).filter(id=>id!==user.id).length:"Seen"}</small>}</span>}</div><div className="message-reactions">{(messageReactions[m.id] || []).map(reaction=><button key={reaction.emoji} className={"reaction-chip "+(reaction.mine?"mine":"")} onClick={()=>void toggleMessageReaction(m,reaction.emoji)} title={reaction.mine?"Remove your reaction":"React with "+reaction.emoji}>{reaction.emoji}<span>{reaction.count}</span></button>)}<div className="reaction-picker">{["❤️","😂","👍","🔥","😮","😢"].map(emoji=><button key={emoji} onClick={()=>void toggleMessageReaction(m,emoji)} title={"React "+emoji}>{emoji}</button>)}</div></div><div className="message-actions">{(!active.isGroup||["owner","admin"].includes(active.memberRoles?.[user.id]||""))&&<button className={"message-reply-btn "+(m.pinnedAt?"pin-active":"")} onClick={()=>void togglePinMessage(m)} title={m.pinnedAt?"Unpin message":"Pin message"}><Pin size={13}/> {m.pinnedAt?"Unpin":"Pin"}</button>}<button className="message-reply-btn" onClick={()=>setReplyingTo(m)} title="Reply to message"><Reply size={13}/> Reply</button>{m.senderId===user.id&&m.type==="text"&&<button className="message-reply-btn" onClick={()=>void editMessage(m)} title="Edit message"><Edit3 size={13}/> Edit</button>}<button className="message-reply-btn" onClick={()=>void copyMessage(m)} title="Copy message"><Copy size={13}/> Copy</button>{m.type==="text"&&<button className="message-reply-btn" onClick={()=>setForwardingMessage(m)} title="Forward message"><ArrowUpRight size={13}/> Forward</button>}{(m.senderId===user.id||(active.isGroup&&["owner","admin"].includes(active.memberRoles?.[user.id]||"")))&&<button className="message-reply-btn" onClick={()=>void deleteMessage(m)} title="Delete message"><Trash2 size={13}/> Delete</button>}</div></div></div>)}</div><div className="composer-wrap">{replyingTo&&<div className="replying-preview"><div><b>Replying to {replyingTo.senderName}</b><span>{replyingTo.text || "Attachment"}</span></div><button className="icon-btn" onClick={()=>setReplyingTo(null)} title="Cancel reply"><X size={15}/></button></div>}<div className="composer"><button className="icon-btn" onClick={()=>setDoodleOpen(true)} title="Open doodle mode"><Pencil size={18}/></button><button className="icon-btn" onClick={()=>fileInput.current?.click()} title="Attachment"><Paperclip size={18}/></button><input ref={fileInput} hidden type="file" accept="image/*,.pdf,.txt,.doc,.docx" onChange={e=>void uploadAttachment(e.target.files?.[0])}/><input value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();void sendMessage();}}} placeholder={uploading?"Uploading file...":"Write a message..."} disabled={uploading}/><button className="icon-btn" onClick={()=>setEmojiOpen(v=>!v)} title="Add emoji"><Smile size={18}/></button>{recordingVoice?<button className="send-btn voice-stop-btn is-recording" onClick={stopVoiceRecording} title="Stop and send voice message"><span className="voice-rec-live-dot"/><span className="voice-rec-clock">{formatVoiceTime(voiceElapsedSeconds)}</span><Square size={14}/></button>:<button className="icon-btn" onClick={()=>void startVoiceRecording()} disabled={uploading} title="Record voice message"><Mic size={18}/></button>}<button className="send-btn" onClick={()=>void sendMessage()} disabled={!draft.trim()||uploading}><Send size={17}/></button></div>{emojiOpen&&<div className="emoji-picker">{["😀","😁","😂","😊","😍","🥳","👍","❤️","🔥","🙏","🎉","✨","😎","🤝","💯","😢"].map(emoji=><button key={emoji} onClick={()=>{setDraft(old=>old+emoji);setEmojiOpen(false);}}>{emoji}</button>)}</div>}<div className="composer-hint">ENTER TO SEND <span>•</span> REAL-TIME SYNC</div></div></>:<div className="welcome-panel"><div className="welcome-grid"/><div className="welcome-content"><div className="welcome-icon"><MessageCircle size={30}/></div><p className="eyebrow">A BETTER WAY TO TALK</p><h1>Make room for<br/><em>good conversations.</em></h1><p>Choose a conversation or start a new one.</p><button className="primary-button" onClick={()=>setPeopleOpen(true)}>Start a conversation <ArrowUpRight size={16}/></button><div className="welcome-note"><span><ShieldCheck size={14}/> PRIVATE CHATS</span><span><CheckCheck size={14}/> REAL-TIME SYNC</span></div></div></div>}
     {forwardingMessage&&<div className="modal-backdrop" onClick={()=>!forwardingBusy&&setForwardingMessage(null)}><div className="people-modal forward-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">SHARE MESSAGE</p><h2>Forward to.</h2></div><button className="icon-btn" disabled={forwardingBusy} onClick={()=>setForwardingMessage(null)}><X size={19}/></button></div><div className="forward-preview">{forwardingMessage.text}</div><div className="modal-people">{chats.filter(chat=>chat.id!==active?.id).map(chat=><button key={chat.id} disabled={forwardingBusy} onClick={()=>void forwardMessage(chat)}><div className="avatar">{initials(chat.title)}</div><div><b>{chat.title}</b><span>{chat.isGroup?"Group conversation":"Direct conversation"}</span></div><ArrowUpRight size={17}/></button>)}{!chats.some(chat=>chat.id!==active?.id)&&<div className="moments-empty">No other conversations available yet.</div>}</div>{forwardingBusy&&<p className="forwarding-note">Forwarding message...</p>}</div></div>}{error&&<div className="toast-error"><span>{error}</span><button onClick={()=>setError("")}><X size={15}/></button></div>}</section>
     {!active&&<nav className="mobile-bottom-nav" aria-label="Mobile navigation">
       <button className={!momentsOpen&&!peopleOpen?"active":""} onClick={()=>{setActive(null);setAiOpen(false);setMomentsOpen(false);setPeopleOpen(false);}}><MessageCircle size={19}/><span>Chats</span></button>
@@ -1359,5 +1682,41 @@ export default function App() {
     {peopleOpen&&<div className="modal-backdrop" onClick={()=>setPeopleOpen(false)}><div className="people-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">NEW CONVERSATION</p><h2>Find your people.</h2><span className="request-count-label">{chatRequests.length} pending request{chatRequests.length===1?"":"s"}</span></div><button className="icon-btn" onClick={()=>setPeopleOpen(false)}><X size={19}/></button></div><div className="modal-search"><Search size={17}/><input autoFocus placeholder="Search name or email..." value={search} onChange={e=>setSearch(e.target.value)}/></div><div className="modal-people">{filteredPeople.map(p=><button key={p.uid} onClick={()=>void openChat(p)}><div className="avatar">{initials(p.displayName)}</div><div><b>{p.displayName}</b><span className={p.online?"person-presence is-online":"person-presence"}>{p.online?"Online":presenceLabel(p)}</span></div><ArrowUpRight size={17}/></button>)}</div></div></div>}
     {incomingNotice&&<button className="unread-toast" onClick={()=>{const target=chats.find(c=>c.id===incomingNotice.conversationId);if(target){setActive(target);setUnreadCounts(old=>({...old,[target.id]:0}));}setIncomingNotice(null);}}><span className="unread-toast-dot"/><span className="unread-toast-copy"><b>{incomingNotice.title}</b><small>{incomingNotice.text}</small></span><X size={15} onClick={e=>{e.stopPropagation();setIncomingNotice(null);}}/></button>}
     {siteControlOpen&&isSiteOwner&&<div className="owner-control-overlay" onClick={()=>setSiteControlOpen(false)}><section className="owner-control-panel" onClick={e=>e.stopPropagation()}><header><div><p className="eyebrow">VORTEX · PRIVATE ACCESS</p><h2>Owner Control Center</h2><span>Website controls and member access management.</span></div><button className="icon-btn" onClick={()=>setSiteControlOpen(false)} aria-label="Close owner controls"><X size={19}/></button></header><nav className="owner-control-tabs"><button className={ownerTab==="website"?"active":""} onClick={()=>setOwnerTab("website")}>Website</button><button className={ownerTab==="users"?"active":""} onClick={()=>{setOwnerTab("users");if(!managedUsers.length)void loadManagedUsers();}}>User access <span>{managedUsers.filter(item=>item.suspended).length||""}</span></button></nav>{ownerTab==="website"?<><div className="owner-control-status"><span className={siteSleepMode?"sleeping":"awake"}><i/>{siteSleepMode?"Website sleeping":"Website online"}</span><small>Only your owner account can change this.</small></div><label className="owner-control-label" htmlFor="site-sleep-message">SLEEP SCREEN MESSAGE</label><textarea id="site-sleep-message" className="owner-control-message" value={siteSleepMessage} maxLength={240} onChange={e=>setSiteSleepMessage(e.target.value)} placeholder="Write a short message for visitors..."/><small className="owner-control-hint">{siteSleepMessage.length}/240 characters</small>{siteControlError&&<p className="owner-control-error">{siteControlError}</p>}<div className="owner-control-actions"><button className="owner-wake-button" disabled={savingSiteControl||!siteSleepMode} onClick={()=>void saveSiteControl(false,siteSleepMessage)}>{savingSiteControl?"Saving...":"Wake Up Website"}</button><button className="owner-sleep-button" disabled={savingSiteControl||siteSleepMode} onClick={()=>void saveSiteControl(true,siteSleepMessage)}>{savingSiteControl?"Saving...":"Turn Sleep Mode ON"}</button></div><p className="owner-control-note">Sleep Mode blocks the normal app for visitors. Your Owner account keeps access to the dashboard and can wake the website at any time.</p></>:<section className="owner-users-section"><div className="owner-users-heading"><div><b>Manage members</b><small>Temporarily pause a member's access without deleting their account or chat history.</small></div><button className="owner-refresh-users" disabled={managedUsersLoading} onClick={()=>void loadManagedUsers()}><ArrowUpRight size={14}/>{managedUsersLoading?"Loading":"Refresh"}</button></div><div className="owner-user-controls manual-suspension-controls"><div className="owner-manual-duration"><Lock size={14}/><span><b>Manual suspension</b><small>Remains paused until you press Restore.</small></span></div><label><span>Reason (optional)</span><input value={suspensionReasonDraft} onChange={e=>setSuspensionReasonDraft(e.target.value)} maxLength={200} placeholder="e.g. Temporary account review"/></label></div><div className="owner-user-search"><Search size={15}/><input value={managedUserSearch} onChange={e=>setManagedUserSearch(e.target.value)} placeholder="Search by name or email"/></div>{managedUsersError&&<p className="owner-control-error">{managedUsersError}</p>}{managedUsersLoading&&!managedUsers.length?<div className="owner-users-empty">Loading member accounts...</div>:<div className="owner-user-list">{managedUsers.filter(item=>(item.display_name+" "+item.email).toLowerCase().includes(managedUserSearch.toLowerCase())).map(item=><article className={"owner-user-row "+(item.suspended?"is-suspended":"")} key={item.id}><div className="owner-user-avatar">{item.avatar_url?<img src={item.avatar_url} alt=""/>:item.display_name.slice(0,1).toUpperCase()}</div><div className="owner-user-copy"><b>{item.display_name}</b><span>{item.email}</span><small>{item.suspended?(item.suspended_until?"Paused until "+new Date(item.suspended_until).toLocaleString():"Paused until manually restored"):(item.online?"Online":"Offline")}</small>{item.suspended&&item.reason&&<small className="owner-user-reason">Reason: {item.reason}</small>}</div><div className="owner-user-action">{item.suspended?<><span className="owner-user-state paused">Paused</span><button className="owner-user-restore" disabled={moderationBusy===item.id} onClick={()=>void moderateUser(item,"restore")}>{moderationBusy===item.id?"Restoring...":"Restore"}</button></>:<><span className="owner-user-state active">Active</span><button className="owner-user-suspend" disabled={moderationBusy===item.id} onClick={()=>void moderateUser(item,"suspend")}>{moderationBusy===item.id?"Saving...":"Suspend"}</button></>}</div></article>)}{!managedUsersLoading&&!managedUsers.length&&<div className="owner-users-empty">No member accounts found.</div>}{!managedUsersLoading&&managedUsers.length>0&&!managedUsers.some(item=>(item.display_name+" "+item.email).toLowerCase().includes(managedUserSearch.toLowerCase()))&&<div className="owner-users-empty">No matching users.</div>}</div>}<p className="owner-control-note">A suspension blocks sign-in and TEX CHAT services. A suspended account stays paused until you manually restore it. No other member is affected. Your Owner account cannot be suspended here.</p></section>}</section></div>}
+    {incomingCall&&!activeCall&&<div className="call-overlay incoming-call-overlay">
+      <section className="call-dialog incoming-call-dialog">
+        <div className="call-dialog-glow"/>
+        <div className="call-kind-orb">{incomingCall.call_type==="video"?<Video size={25}/>:<Phone size={25}/>}</div>
+        <p className="call-eyebrow">INCOMING {incomingCall.call_type==="video"?"VIDEO":"VOICE"} CALL</p>
+        <h2>{incomingCall.caller_name||"TEX CHAT member"}</h2>
+        <p className="call-subtitle">is calling you...</p>
+        <div className="incoming-call-actions">
+          <button className="call-action-button decline" onClick={()=>void declineIncomingCall()}><PhoneOff size={19}/><span>Decline</span></button>
+          <button className="call-action-button accept" onClick={()=>void acceptIncomingCall()}><Phone size={19}/><span>Accept</span></button>
+        </div>
+      </section>
+    </div>}
+    {activeCall&&<div className="call-overlay active-call-overlay">
+      <section className={"call-stage "+(activeCall.call_type==="video"?"video-call-stage":"audio-call-stage")}>
+        <header className="call-stage-header">
+          <div><span className="call-eyebrow">{activeCall.call_type==="video"?"TEX CHAT VIDEO CALL":"TEX CHAT VOICE CALL"}</span><h2>{activeCall.caller_id===user?.id?(active?.title||"Calling member"):(activeCall.caller_name||active?.title||"TEX CHAT member")}</h2></div>
+          <span className={"call-live-state "+(callPhase==="connected"?"connected":"")}>{callPhase==="connected"?formatVoiceTime(callElapsedSeconds):callPhase==="ended"?"Call ended":callPhase==="calling"?"Calling...":"Connecting..."}</span>
+        </header>
+        {activeCall.call_type==="video"?<div className="call-video-layout">
+          {callRemoteStream?<video ref={callRemoteVideoRef} className="call-remote-video" autoPlay playsInline/>:<div className="call-video-placeholder"><div className="call-kind-orb"><Video size={26}/></div><b>Waiting for video...</b><span>{callPhase==="calling"?"Ringing the other member":"Connecting your cameras"}</span></div>}
+          {callLocalStream&&<video ref={callLocalVideoRef} className="call-local-video" autoPlay playsInline muted/>}
+        </div>:<div className="call-audio-waiting">
+          <div className="call-audio-avatar">{initials(activeCall.caller_id===user?.id?(active?.title||"TEX"):activeCall.caller_name||active?.title||"TEX")}</div>
+          <div className="call-audio-wave"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div>
+          <p>{callPhase==="calling"?"Ringing...":callPhase==="connected"?"You're connected":"Connecting securely..."}</p>
+          <audio ref={callRemoteAudioRef} autoPlay/>
+        </div>}
+        {callError&&<p className="call-inline-error">{callError}</p>}
+        <div className="call-controls">
+          <button className={"call-control-button"+(callMuted?" is-on":"")} onClick={toggleCallMute} title={callMuted?"Unmute microphone":"Mute microphone"}>{callMuted?<MicOff size={20}/>:<Mic size={20}/>}<span>{callMuted?"Unmute":"Mute"}</span></button>
+          {activeCall.call_type==="video"&&<button className={"call-control-button"+(callCameraOff?" is-on":"")} onClick={toggleCallCamera} title={callCameraOff?"Turn camera on":"Turn camera off"}>{callCameraOff?<CameraOff size={20}/>:<Camera size={20}/>}<span>{callCameraOff?"Camera on":"Camera off"}</span></button>}
+          <button className="call-control-button end" onClick={()=>void endCall()} title="End call"><PhoneOff size={21}/><span>End call</span></button>
+        </div>
+      </section>
+    </div>}
   </main>;
 }
