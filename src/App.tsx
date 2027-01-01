@@ -269,6 +269,7 @@ export default function App() {
   const [incomingCall, setIncomingCall] = useState<CallSessionRow | null>(null);
   const [activeCall, setActiveCall] = useState<CallSessionRow | null>(null);
   const [callPhase, setCallPhase] = useState<"idle" | "calling" | "connecting" | "connected" | "ended">("idle");
+  const [callError, setCallError] = useState("");
   const [callLocalStream, setCallLocalStream] = useState<MediaStream | null>(null);
   const [callRemoteStream, setCallRemoteStream] = useState<MediaStream | null>(null);
   const [callMuted, setCallMuted] = useState(false);
@@ -429,7 +430,7 @@ export default function App() {
       const peer = callPeerRef.current;
       try {
         if (signal.signal_type === "answer" && peer && peer.signalingState === "have-local-offer") {
-          await peer.setRemoteDescription(new RTCSessionDescription(signal.payload as RTCSessionDescriptionInit));
+          await peer.setRemoteDescription(new RTCSessionDescription(signal.payload as unknown as RTCSessionDescriptionInit));
           const queued = pendingCallIceRef.current.splice(0);
           for (const candidate of queued) await peer.addIceCandidate(new RTCIceCandidate(candidate));
         } else if (signal.signal_type === "ice-candidate") {
@@ -923,7 +924,7 @@ export default function App() {
       setActiveCall(call);
       const { data: offerRow, error: offerLoadError } = await supabase.from("call_signals").select("payload").eq("call_id", call.id).eq("signal_type", "offer").eq("sender_id", call.caller_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (offerLoadError || !offerRow?.payload) throw offerLoadError || new Error("The caller's offer was not found. Ask them to call again.");
-      await peer.setRemoteDescription(new RTCSessionDescription(offerRow.payload as RTCSessionDescriptionInit));
+      await peer.setRemoteDescription(new RTCSessionDescription(offerRow.payload as unknown as RTCSessionDescriptionInit));
       const queued = pendingCallIceRef.current.splice(0);
       for (const candidate of queued) await peer.addIceCandidate(new RTCIceCandidate(candidate));
       const answer = await peer.createAnswer();
