@@ -1,11 +1,27 @@
 import { readFile, writeFile } from "node:fs/promises";
 
 const manifestPath = "android/app/src/main/AndroidManifest.xml";
-const manifest = await readFile(manifestPath, "utf8");
+let manifest = await readFile(manifestPath, "utf8");
+let changed = false;
 
-if (manifest.includes('android:scheme="com.vortexbk.texchat"')) {
-  console.log("TEX CHAT OAuth deep link is already configured.");
-} else {
+const permissions = [
+  "android.permission.INTERNET",
+  "android.permission.RECORD_AUDIO",
+  "android.permission.CAMERA",
+  "android.permission.MODIFY_AUDIO_SETTINGS"
+];
+
+for (const permission of permissions) {
+  const entry = `    <uses-permission android:name="${permission}" />`;
+  if (!manifest.includes(`android:name="${permission}"`)) {
+    const applicationTag = manifest.indexOf("<application");
+    if (applicationTag < 0) throw new Error("Could not find the Android application tag.");
+    manifest = manifest.slice(0, applicationTag) + entry + "\n    " + manifest.slice(applicationTag);
+    changed = true;
+  }
+}
+
+if (!manifest.includes('android:scheme="com.vortexbk.texchat"')) {
   const intentFilter = `
         <intent-filter>
             <action android:name="android.intent.action.VIEW" />
@@ -17,7 +33,13 @@ if (manifest.includes('android:scheme="com.vortexbk.texchat"')) {
   if (!manifest.includes("</activity>")) {
     throw new Error("Could not find the MainActivity closing tag in AndroidManifest.xml");
   }
-  const updated = manifest.replace("</activity>", `${intentFilter}    </activity>`);
-  await writeFile(manifestPath, updated, "utf8");
-  console.log("Configured com.vortexbk.texchat://login-callback for TEX CHAT.");
+  manifest = manifest.replace("</activity>", `${intentFilter}    </activity>`);
+  changed = true;
+}
+
+if (changed) {
+  await writeFile(manifestPath, manifest, "utf8");
+  console.log("Configured TEX CHAT Android camera, microphone, network, and OAuth callback permissions.");
+} else {
+  console.log("TEX CHAT Android permissions and OAuth callback are already configured.");
 }
