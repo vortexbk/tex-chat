@@ -3,7 +3,7 @@ import { createClient, type User } from "@supabase/supabase-js";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
-import { ArrowLeft, ArrowUpRight, Bot, Camera, Eye, EyeOff, CheckCheck, Clock3, Copy, Edit3, Heart, Languages, LogOut, MessageCircle, Mic, Moon, MoreHorizontal, Paperclip, Pin, Plus, Reply, Search, Send, ShieldCheck, Smile, Sparkles, Square, Sun, Trash2, Users, WandSparkles, X, Settings2, ChevronRight, Bell, Lock, Palette, Database, Accessibility, ListChecks, MessageSquare, Pencil, Eraser, Undo2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Bot, Camera, Eye, EyeOff, CheckCheck, Clock3, Copy, Edit3, Heart, Languages, LogOut, MessageCircle, Mic, Moon, MoreHorizontal, Paperclip, Pin, Plus, Reply, Search, Send, ShieldCheck, Smile, Sparkles, Square, Sun, Trash2, Users, WandSparkles, X, Settings2, ChevronRight, Bell, Lock, Palette, Database, Accessibility, ListChecks, MessageSquare, Pencil, Eraser, Undo2, Play, Pause } from "lucide-react";
 import type { ChatMessage, ChatUser, Conversation } from "./types";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -16,6 +16,51 @@ const wallpaperOptions = [{ id: "none", label: "Default", background: "" }, { id
 type MomentItem = { id: string; user_id: string; text: string; media_path: string | null; background: string; created_at: string; expires_at: string; display_name: string; avatar_url: string; media_url?: string; like_count: number; liked_by_me: boolean };
 type OwnerManagedUser = { id: string; email: string; created_at: string; last_sign_in_at: string | null; display_name: string; avatar_url: string; online: boolean; last_seen: string | null; suspended: boolean; suspended_until: string | null; reason: string };
 
+function formatVoiceTime(seconds: number) {
+  const safe = Math.max(0, Math.floor(seconds || 0));
+  return Math.floor(safe / 60) + ":" + String(safe % 60).padStart(2, "0");
+}
+
+function VoiceMessagePlayer({ src }: { src: string }) {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [playbackError, setPlaybackError] = useState("");
+  const bars = [22, 44, 31, 66, 48, 82, 37, 58, 25, 72, 43, 90, 52, 34, 68, 42, 78, 28, 55, 86, 39, 62, 30, 74, 47, 92, 35, 60];
+
+  async function togglePlayback() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    setPlaybackError("");
+    if (audio.paused) {
+      try { await audio.play(); }
+      catch { setPlaybackError("Could not play this voice message."); }
+    } else {
+      audio.pause();
+    }
+  }
+
+  function seek(value: number) {
+    setCurrent(value);
+    if (audioRef.current) audioRef.current.currentTime = value;
+  }
+
+  return <div className={"voice-player" + (playing ? " is-playing" : "")}>
+    <button className="voice-player-play" onClick={()=>void togglePlayback()} aria-label={playing ? "Pause voice message" : "Play voice message"}>
+      {playing ? <Pause size={17}/> : <Play size={17}/>}
+    </button>
+    <div className="voice-player-content">
+      <div className="voice-waveform" aria-hidden="true">
+        {bars.map((height, index)=><span key={index} style={{height: height + "%", animationDelay: (index * 32) + "ms"}}/>)}
+      </div>
+      <input className="voice-player-seek" type="range" min="0" max={Math.max(duration, 0.1)} step="0.1" value={Math.min(current, duration || current)} onChange={e=>seek(Number(e.target.value))} aria-label="Voice message position" disabled={!duration}/>
+      <div className="voice-player-meta"><span>{formatVoiceTime(current)} / {formatVoiceTime(duration)}</span><span>VOICE MESSAGE</span></div>
+    </div>
+    <audio ref={audioRef} src={src} preload="metadata" onLoadedMetadata={e=>setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)} onDurationChange={e=>setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)} onTimeUpdate={e=>setCurrent(e.currentTarget.currentTime)} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>{setPlaying(false);setCurrent(0);if(audioRef.current)audioRef.current.currentTime=0;}} onError={()=>setPlaybackError("This voice message could not be loaded.")}/>
+    {playbackError&&<span className="voice-player-error">{playbackError}</span>}
+  </div>;
+}
 
 type DoodleCanvasProps = { onClose: () => void; onSend: (file: File) => Promise<void> };
 function DoodleCanvas({ onClose, onSend }: DoodleCanvasProps) {
@@ -199,7 +244,7 @@ export default function App() {
   const [displayName, setDisplayName] = useState("");
   const [mode, setMode] = useState<"login" | "signup">("signup");
   const [uploading, setUploading] = useState(false);
-  const [recordingVoice, setRecordingVoice] = useState(false);
+  const [recordingVoice, setRecordingVoice] = useState(false);\n  const [voiceElapsedSeconds, setVoiceElapsedSeconds] = useState(0);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const voiceChunksRef = useRef<Blob[]>([]);
   const voiceStreamRef = useRef<MediaStream | null>(null);
@@ -219,6 +264,12 @@ export default function App() {
   const [aiMessages, setAiMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
   const [aiBusy, setAiBusy] = useState(false);
   const aiEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!recordingVoice) { setVoiceElapsedSeconds(0); return; }
+    const timer = window.setInterval(() => setVoiceElapsedSeconds(value => value + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [recordingVoice]);
 
   useEffect(() => { localStorage.setItem("tex-chat-theme", light ? "light" : "dark"); }, [light]);
 
@@ -865,32 +916,56 @@ export default function App() {
   }
 
   async function startVoiceRecording() {
+    if (!window.isSecureContext) {
+      setError("Microphone access needs a secure HTTPS connection. Open TEX CHAT using its https:// address.");
+      return;
+    }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setError("Voice recording is not supported in this browser.");
+      setError("Voice recording is not supported in this browser. Please update your browser and try again.");
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
       voiceStreamRef.current = stream;
       voiceChunksRef.current = [];
-      const preferredType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "";
+      const supportedTypes = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"];
+      const preferredType = supportedTypes.find(type => MediaRecorder.isTypeSupported(type));
       const recorder = preferredType ? new MediaRecorder(stream, { mimeType: preferredType }) : new MediaRecorder(stream);
       recorderRef.current = recorder;
       recorder.ondataavailable = event => { if (event.data.size) voiceChunksRef.current.push(event.data); };
-      recorder.onerror = () => setError("Recording failed. Please try again.");
+      recorder.onerror = () => {
+        setError("Recording failed. Check microphone permission and try again.");
+        voiceStreamRef.current?.getTracks().forEach(track => track.stop());
+        voiceStreamRef.current = null;
+        recorderRef.current = null;
+        setRecordingVoice(false);
+      };
       recorder.onstop = () => {
-        const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        const recordedType = recorder.mimeType || voiceChunksRef.current.find(chunk => chunk.type)?.type || "audio/webm";
+        const blob = new Blob(voiceChunksRef.current, { type: recordedType });
         voiceStreamRef.current?.getTracks().forEach(track => track.stop());
         voiceStreamRef.current = null;
         recorderRef.current = null;
         setRecordingVoice(false);
         if (blob.size) void uploadVoiceMessage(blob);
+        else setError("No audio was recorded. Hold the microphone for a moment and try again.");
       };
-      recorder.start();
+      recorder.start(1000);
       setRecordingVoice(true);
       setError("");
     } catch (e) {
-      setError(e instanceof Error && e.name === "NotAllowedError" ? "Microphone permission was denied. Allow microphone access and try again." : "Could not access the microphone.");
+      const name = e instanceof Error ? e.name : "";
+      const message = name === "NotAllowedError" || name === "PermissionDeniedError"
+        ? "Microphone permission was denied. Allow microphone access for TEX CHAT and try again."
+        : name === "NotFoundError"
+          ? "No microphone was found on this device."
+          : name === "NotReadableError"
+            ? "The microphone is busy in another app. Close that app and try again."
+            : "Could not access the microphone. Check your browser permission and try again.";
+      setError(message);
+      voiceStreamRef.current?.getTracks().forEach(track => track.stop());
+      voiceStreamRef.current = null;
+      setRecordingVoice(false);
     }
   }
 
@@ -1256,7 +1331,7 @@ export default function App() {
         <textarea value={aiInput} onChange={e=>setAiInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void sendToTexAI();}}} placeholder={aiMode==="ask"?"Ask TEX AI anything...":aiMode==="rewrite"?"Paste a message to rewrite...":aiMode==="translate"?"Enter text to translate...":aiMode==="summarize"?"Optional: paste text, or summarize the open conversation...":"Open a conversation, then generate reply ideas..."} maxLength={4000}/>
         <div className="tex-ai-composer-footer"><span>AI can make mistakes. Review important information.</span><button className="send-btn" onClick={()=>void sendToTexAI()} disabled={aiBusy || (aiMode!=="smart" && aiMode!=="summarize" && !aiInput.trim())}><Send size={17}/></button></div>
       </div>
-    </div> : active?<><div className="conversation-header"><button className="mobile-chat-back" onClick={()=>setActive(null)} aria-label="Back to chats"><ArrowLeft size={20}/></button><button className="avatar large profile-view-trigger" onClick={()=>{const person=people.find(p=>p.displayName===active.title)||activePerson;if(person)setViewingProfile(person);}} title="View profile" aria-label={"View "+active.title+" profile"}>{people.find(p=>p.displayName===active.title)?.photoURL ? <img src={people.find(p=>p.displayName===active.title)!.photoURL} alt={active.title}/> : initials(active.title)}</button><div><h2>{active.title}</h2><p className={activePerson?.online?"presence-label is-online":"presence-label"}><i/> {presenceLabel(activePerson)}</p></div><div className="conversation-tools"><button className="icon-btn" onClick={()=>{setMessageSearchOpen(v=>!v);setMessageSearch("");}} title="Search messages"><Search size={18}/></button><button className="icon-btn" onClick={()=>setChatInfoOpen(true)} title="Conversation details"><Users size={18}/></button><button className="icon-btn" onClick={()=>setChatMenuOpen(v=>!v)} title="More options"><MoreHorizontal size={18}/></button></div></div>{chatMenuOpen&&<div className="chat-menu"><button onClick={()=>{setChatInfoOpen(true);setChatMenuOpen(false);}}>View conversation details</button><button onClick={()=>{setMessageSearchOpen(true);setChatMenuOpen(false);}}>Search messages</button><button onClick={()=>void clearActiveChat()}>Clear chat for me</button>{(!active.isGroup||["owner","admin"].includes(active.memberRoles?.[user.id]||""))&&<button className="danger-menu-item" disabled={clearingEveryone} onClick={()=>void clearActiveChatForEveryone()}>{clearingEveryone?"Clearing...":"Clear chat for everyone"}</button>}{active.isGroup&&active.memberRoles?.[user.id]==="owner"&&<button className="danger-menu-item" onClick={()=>void deleteActiveGroup()}>Delete group for everyone</button>}<button onClick={()=>{setActive(null);setChatMenuOpen(false);}}>Close conversation</button></div>}{messageSearchOpen&&<div className="message-search"><Search size={16}/><input autoFocus value={messageSearch} onChange={e=>setMessageSearch(e.target.value)} placeholder="Search in this conversation..."/><button className="icon-btn" onClick={()=>{setMessageSearchOpen(false);setMessageSearch("");}}><X size={16}/></button></div>}<div className="message-area" style={{ backgroundImage: chatWallpaper === "custom" && customWallpaper ? `linear-gradient(#ffffff55,#ffffff55),url("${customWallpaper}")` : wallpaperOptions.find(option => option.id === chatWallpaper)?.background || undefined, backgroundSize: "cover", backgroundPosition: "center" }}>{messages.filter(m=>m.pinnedAt).length>0&&<div className="pinned-message-banner"><Pin size={15}/><div><b>Pinned message</b><span>{messages.filter(m=>m.pinnedAt).sort((x,y)=>(y.pinnedAt||0)-(x.pinnedAt||0))[0].text||"Pinned attachment"}</span></div></div>}{!visibleMessages.length?<div className="first-message"><div className="first-icon"><MessageCircle size={25}/></div><h3>This is where it begins.</h3><p>Send a message to start the conversation.</p></div> :visibleMessages.map(m=><div key={m.id} className={"message-row "+(m.senderId===user.id?"mine":"")}><div className="message-bubble">{m.replyToId&&<div className="reply-quote"><b>Replying to {messages.find(x=>x.id===m.replyToId)?.senderName || "message"}</b><span>{messages.find(x=>x.id===m.replyToId)?.text || "Original message"}</span></div>}{m.senderId!==user.id&&<b className="sender-name">{m.senderName}</b>}{m.type==="image"&&m.fileUrl?<a href={m.fileUrl} target="_blank" rel="noreferrer"><img src={m.fileUrl} alt={m.fileName||"Shared image"} style={{maxWidth:"min(300px,60vw)",maxHeight:260,borderRadius:8,display:"block"}}/></a>:m.type==="file"&&m.fileUrl?<a href={m.fileUrl} target="_blank" rel="noreferrer"><Paperclip size={17}/>{m.fileName||m.text}</a>:m.type==="audio"&&m.fileUrl?<div className="voice-message"><div className="voice-message-label"><Mic size={14}/> Voice message</div><audio controls preload="metadata" src={m.fileUrl}/></div>:<p>{m.text}</p>}<div className="message-time">{new Date(m.createdAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})} {m.editedAt&&<span className="edited-label">Edited</span>} {m.senderId===user.id&&<span className={"read-receipt "+((messageReads[m.id]||[]).some(id=>id!==user.id)?"seen":"")} title={(messageReads[m.id]||[]).filter(id=>id!==user.id).length ? (active.isGroup ? "Seen by "+(messageReads[m.id]||[]).filter(id=>id!==user.id).length+" member(s)" : "Seen") : "Sent"}><CheckCheck size={13}/>{(messageReads[m.id]||[]).some(id=>id!==user.id)&&<small>{active.isGroup?"Seen by "+(messageReads[m.id]||[]).filter(id=>id!==user.id).length:"Seen"}</small>}</span>}</div><div className="message-reactions">{(messageReactions[m.id] || []).map(reaction=><button key={reaction.emoji} className={"reaction-chip "+(reaction.mine?"mine":"")} onClick={()=>void toggleMessageReaction(m,reaction.emoji)} title={reaction.mine?"Remove your reaction":"React with "+reaction.emoji}>{reaction.emoji}<span>{reaction.count}</span></button>)}<div className="reaction-picker">{["❤️","😂","👍","🔥","😮","😢"].map(emoji=><button key={emoji} onClick={()=>void toggleMessageReaction(m,emoji)} title={"React "+emoji}>{emoji}</button>)}</div></div><div className="message-actions">{(!active.isGroup||["owner","admin"].includes(active.memberRoles?.[user.id]||""))&&<button className={"message-reply-btn "+(m.pinnedAt?"pin-active":"")} onClick={()=>void togglePinMessage(m)} title={m.pinnedAt?"Unpin message":"Pin message"}><Pin size={13}/> {m.pinnedAt?"Unpin":"Pin"}</button>}<button className="message-reply-btn" onClick={()=>setReplyingTo(m)} title="Reply to message"><Reply size={13}/> Reply</button>{m.senderId===user.id&&m.type==="text"&&<button className="message-reply-btn" onClick={()=>void editMessage(m)} title="Edit message"><Edit3 size={13}/> Edit</button>}<button className="message-reply-btn" onClick={()=>void copyMessage(m)} title="Copy message"><Copy size={13}/> Copy</button>{m.type==="text"&&<button className="message-reply-btn" onClick={()=>setForwardingMessage(m)} title="Forward message"><ArrowUpRight size={13}/> Forward</button>}{(m.senderId===user.id||(active.isGroup&&["owner","admin"].includes(active.memberRoles?.[user.id]||"")))&&<button className="message-reply-btn" onClick={()=>void deleteMessage(m)} title="Delete message"><Trash2 size={13}/> Delete</button>}</div></div></div>)}</div><div className="composer-wrap">{replyingTo&&<div className="replying-preview"><div><b>Replying to {replyingTo.senderName}</b><span>{replyingTo.text || "Attachment"}</span></div><button className="icon-btn" onClick={()=>setReplyingTo(null)} title="Cancel reply"><X size={15}/></button></div>}<div className="composer"><button className="icon-btn" onClick={()=>setDoodleOpen(true)} title="Open doodle mode"><Pencil size={18}/></button><button className="icon-btn" onClick={()=>fileInput.current?.click()} title="Attachment"><Paperclip size={18}/></button><input ref={fileInput} hidden type="file" accept="image/*,.pdf,.txt,.doc,.docx" onChange={e=>void uploadAttachment(e.target.files?.[0])}/><input value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();void sendMessage();}}} placeholder={uploading?"Uploading file...":"Write a message..."} disabled={uploading}/><button className="icon-btn" onClick={()=>setEmojiOpen(v=>!v)} title="Add emoji"><Smile size={18}/></button>{recordingVoice?<button className="send-btn voice-stop-btn" onClick={stopVoiceRecording} title="Stop recording"><Square size={15}/></button>:<button className="icon-btn" onClick={()=>void startVoiceRecording()} disabled={uploading} title="Record voice message"><Mic size={18}/></button>}<button className="send-btn" onClick={()=>void sendMessage()} disabled={!draft.trim()||uploading}><Send size={17}/></button></div>{emojiOpen&&<div className="emoji-picker">{["😀","😁","😂","😊","😍","🥳","👍","❤️","🔥","🙏","🎉","✨","😎","🤝","💯","😢"].map(emoji=><button key={emoji} onClick={()=>{setDraft(old=>old+emoji);setEmojiOpen(false);}}>{emoji}</button>)}</div>}<div className="composer-hint">ENTER TO SEND <span>•</span> REAL-TIME SYNC</div></div></>:<div className="welcome-panel"><div className="welcome-grid"/><div className="welcome-content"><div className="welcome-icon"><MessageCircle size={30}/></div><p className="eyebrow">A BETTER WAY TO TALK</p><h1>Make room for<br/><em>good conversations.</em></h1><p>Choose a conversation or start a new one.</p><button className="primary-button" onClick={()=>setPeopleOpen(true)}>Start a conversation <ArrowUpRight size={16}/></button><div className="welcome-note"><span><ShieldCheck size={14}/> PRIVATE CHATS</span><span><CheckCheck size={14}/> REAL-TIME SYNC</span></div></div></div>}
+    </div> : active?<><div className="conversation-header"><button className="mobile-chat-back" onClick={()=>setActive(null)} aria-label="Back to chats"><ArrowLeft size={20}/></button><button className="avatar large profile-view-trigger" onClick={()=>{const person=people.find(p=>p.displayName===active.title)||activePerson;if(person)setViewingProfile(person);}} title="View profile" aria-label={"View "+active.title+" profile"}>{people.find(p=>p.displayName===active.title)?.photoURL ? <img src={people.find(p=>p.displayName===active.title)!.photoURL} alt={active.title}/> : initials(active.title)}</button><div><h2>{active.title}</h2><p className={activePerson?.online?"presence-label is-online":"presence-label"}><i/> {presenceLabel(activePerson)}</p></div><div className="conversation-tools"><button className="icon-btn" onClick={()=>{setMessageSearchOpen(v=>!v);setMessageSearch("");}} title="Search messages"><Search size={18}/></button><button className="icon-btn" onClick={()=>setChatInfoOpen(true)} title="Conversation details"><Users size={18}/></button><button className="icon-btn" onClick={()=>setChatMenuOpen(v=>!v)} title="More options"><MoreHorizontal size={18}/></button></div></div>{chatMenuOpen&&<div className="chat-menu"><button onClick={()=>{setChatInfoOpen(true);setChatMenuOpen(false);}}>View conversation details</button><button onClick={()=>{setMessageSearchOpen(true);setChatMenuOpen(false);}}>Search messages</button><button onClick={()=>void clearActiveChat()}>Clear chat for me</button>{(!active.isGroup||["owner","admin"].includes(active.memberRoles?.[user.id]||""))&&<button className="danger-menu-item" disabled={clearingEveryone} onClick={()=>void clearActiveChatForEveryone()}>{clearingEveryone?"Clearing...":"Clear chat for everyone"}</button>}{active.isGroup&&active.memberRoles?.[user.id]==="owner"&&<button className="danger-menu-item" onClick={()=>void deleteActiveGroup()}>Delete group for everyone</button>}<button onClick={()=>{setActive(null);setChatMenuOpen(false);}}>Close conversation</button></div>}{messageSearchOpen&&<div className="message-search"><Search size={16}/><input autoFocus value={messageSearch} onChange={e=>setMessageSearch(e.target.value)} placeholder="Search in this conversation..."/><button className="icon-btn" onClick={()=>{setMessageSearchOpen(false);setMessageSearch("");}}><X size={16}/></button></div>}<div className="message-area" style={{ backgroundImage: chatWallpaper === "custom" && customWallpaper ? `linear-gradient(#ffffff55,#ffffff55),url("${customWallpaper}")` : wallpaperOptions.find(option => option.id === chatWallpaper)?.background || undefined, backgroundSize: "cover", backgroundPosition: "center" }}>{messages.filter(m=>m.pinnedAt).length>0&&<div className="pinned-message-banner"><Pin size={15}/><div><b>Pinned message</b><span>{messages.filter(m=>m.pinnedAt).sort((x,y)=>(y.pinnedAt||0)-(x.pinnedAt||0))[0].text||"Pinned attachment"}</span></div></div>}{!visibleMessages.length?<div className="first-message"><div className="first-icon"><MessageCircle size={25}/></div><h3>This is where it begins.</h3><p>Send a message to start the conversation.</p></div> :visibleMessages.map(m=><div key={m.id} className={"message-row "+(m.senderId===user.id?"mine":"")}><div className="message-bubble">{m.replyToId&&<div className="reply-quote"><b>Replying to {messages.find(x=>x.id===m.replyToId)?.senderName || "message"}</b><span>{messages.find(x=>x.id===m.replyToId)?.text || "Original message"}</span></div>}{m.senderId!==user.id&&<b className="sender-name">{m.senderName}</b>}{m.type==="image"&&m.fileUrl?<a href={m.fileUrl} target="_blank" rel="noreferrer"><img src={m.fileUrl} alt={m.fileName||"Shared image"} style={{maxWidth:"min(300px,60vw)",maxHeight:260,borderRadius:8,display:"block"}}/></a>:m.type==="file"&&m.fileUrl?<a href={m.fileUrl} target="_blank" rel="noreferrer"><Paperclip size={17}/>{m.fileName||m.text}</a>:m.type==="audio"&&m.fileUrl?<VoiceMessagePlayer src={m.fileUrl}/>:<p>{m.text}</p>}<div className="message-time">{new Date(m.createdAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})} {m.editedAt&&<span className="edited-label">Edited</span>} {m.senderId===user.id&&<span className={"read-receipt "+((messageReads[m.id]||[]).some(id=>id!==user.id)?"seen":"")} title={(messageReads[m.id]||[]).filter(id=>id!==user.id).length ? (active.isGroup ? "Seen by "+(messageReads[m.id]||[]).filter(id=>id!==user.id).length+" member(s)" : "Seen") : "Sent"}><CheckCheck size={13}/>{(messageReads[m.id]||[]).some(id=>id!==user.id)&&<small>{active.isGroup?"Seen by "+(messageReads[m.id]||[]).filter(id=>id!==user.id).length:"Seen"}</small>}</span>}</div><div className="message-reactions">{(messageReactions[m.id] || []).map(reaction=><button key={reaction.emoji} className={"reaction-chip "+(reaction.mine?"mine":"")} onClick={()=>void toggleMessageReaction(m,reaction.emoji)} title={reaction.mine?"Remove your reaction":"React with "+reaction.emoji}>{reaction.emoji}<span>{reaction.count}</span></button>)}<div className="reaction-picker">{["❤️","😂","👍","🔥","😮","😢"].map(emoji=><button key={emoji} onClick={()=>void toggleMessageReaction(m,emoji)} title={"React "+emoji}>{emoji}</button>)}</div></div><div className="message-actions">{(!active.isGroup||["owner","admin"].includes(active.memberRoles?.[user.id]||""))&&<button className={"message-reply-btn "+(m.pinnedAt?"pin-active":"")} onClick={()=>void togglePinMessage(m)} title={m.pinnedAt?"Unpin message":"Pin message"}><Pin size={13}/> {m.pinnedAt?"Unpin":"Pin"}</button>}<button className="message-reply-btn" onClick={()=>setReplyingTo(m)} title="Reply to message"><Reply size={13}/> Reply</button>{m.senderId===user.id&&m.type==="text"&&<button className="message-reply-btn" onClick={()=>void editMessage(m)} title="Edit message"><Edit3 size={13}/> Edit</button>}<button className="message-reply-btn" onClick={()=>void copyMessage(m)} title="Copy message"><Copy size={13}/> Copy</button>{m.type==="text"&&<button className="message-reply-btn" onClick={()=>setForwardingMessage(m)} title="Forward message"><ArrowUpRight size={13}/> Forward</button>}{(m.senderId===user.id||(active.isGroup&&["owner","admin"].includes(active.memberRoles?.[user.id]||"")))&&<button className="message-reply-btn" onClick={()=>void deleteMessage(m)} title="Delete message"><Trash2 size={13}/> Delete</button>}</div></div></div>)}</div><div className="composer-wrap">{replyingTo&&<div className="replying-preview"><div><b>Replying to {replyingTo.senderName}</b><span>{replyingTo.text || "Attachment"}</span></div><button className="icon-btn" onClick={()=>setReplyingTo(null)} title="Cancel reply"><X size={15}/></button></div>}<div className="composer"><button className="icon-btn" onClick={()=>setDoodleOpen(true)} title="Open doodle mode"><Pencil size={18}/></button><button className="icon-btn" onClick={()=>fileInput.current?.click()} title="Attachment"><Paperclip size={18}/></button><input ref={fileInput} hidden type="file" accept="image/*,.pdf,.txt,.doc,.docx" onChange={e=>void uploadAttachment(e.target.files?.[0])}/><input value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();void sendMessage();}}} placeholder={uploading?"Uploading file...":"Write a message..."} disabled={uploading}/><button className="icon-btn" onClick={()=>setEmojiOpen(v=>!v)} title="Add emoji"><Smile size={18}/></button>{recordingVoice?<button className="send-btn voice-stop-btn is-recording" onClick={stopVoiceRecording} title="Stop and send voice message"><span className="voice-rec-live-dot"/><span className="voice-rec-clock">{formatVoiceTime(voiceElapsedSeconds)}</span><Square size={14}/></button>:<button className="icon-btn" onClick={()=>void startVoiceRecording()} disabled={uploading} title="Record voice message"><Mic size={18}/></button>}<button className="send-btn" onClick={()=>void sendMessage()} disabled={!draft.trim()||uploading}><Send size={17}/></button></div>{emojiOpen&&<div className="emoji-picker">{["😀","😁","😂","😊","😍","🥳","👍","❤️","🔥","🙏","🎉","✨","😎","🤝","💯","😢"].map(emoji=><button key={emoji} onClick={()=>{setDraft(old=>old+emoji);setEmojiOpen(false);}}>{emoji}</button>)}</div>}<div className="composer-hint">ENTER TO SEND <span>•</span> REAL-TIME SYNC</div></div></>:<div className="welcome-panel"><div className="welcome-grid"/><div className="welcome-content"><div className="welcome-icon"><MessageCircle size={30}/></div><p className="eyebrow">A BETTER WAY TO TALK</p><h1>Make room for<br/><em>good conversations.</em></h1><p>Choose a conversation or start a new one.</p><button className="primary-button" onClick={()=>setPeopleOpen(true)}>Start a conversation <ArrowUpRight size={16}/></button><div className="welcome-note"><span><ShieldCheck size={14}/> PRIVATE CHATS</span><span><CheckCheck size={14}/> REAL-TIME SYNC</span></div></div></div>}
     {forwardingMessage&&<div className="modal-backdrop" onClick={()=>!forwardingBusy&&setForwardingMessage(null)}><div className="people-modal forward-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">SHARE MESSAGE</p><h2>Forward to.</h2></div><button className="icon-btn" disabled={forwardingBusy} onClick={()=>setForwardingMessage(null)}><X size={19}/></button></div><div className="forward-preview">{forwardingMessage.text}</div><div className="modal-people">{chats.filter(chat=>chat.id!==active?.id).map(chat=><button key={chat.id} disabled={forwardingBusy} onClick={()=>void forwardMessage(chat)}><div className="avatar">{initials(chat.title)}</div><div><b>{chat.title}</b><span>{chat.isGroup?"Group conversation":"Direct conversation"}</span></div><ArrowUpRight size={17}/></button>)}{!chats.some(chat=>chat.id!==active?.id)&&<div className="moments-empty">No other conversations available yet.</div>}</div>{forwardingBusy&&<p className="forwarding-note">Forwarding message...</p>}</div></div>}{error&&<div className="toast-error"><span>{error}</span><button onClick={()=>setError("")}><X size={15}/></button></div>}</section>
     {!active&&<nav className="mobile-bottom-nav" aria-label="Mobile navigation">
       <button className={!momentsOpen&&!peopleOpen?"active":""} onClick={()=>{setActive(null);setAiOpen(false);setMomentsOpen(false);setPeopleOpen(false);}}><MessageCircle size={19}/><span>Chats</span></button>
