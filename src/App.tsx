@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { createClient, type User } from "@supabase/supabase-js";
+import { Capacitor } from "@capacitor/core";
+import { App as CapacitorApp } from "@capacitor/app";
+import { Browser } from "@capacitor/browser";
 import { ArrowLeft, ArrowUpRight, Bot, Camera, Eye, EyeOff, CheckCheck, Clock3, Copy, Edit3, Heart, Languages, LogOut, MessageCircle, Mic, Moon, MoreHorizontal, Paperclip, Pin, Plus, Reply, Search, Send, ShieldCheck, Smile, Sparkles, Square, Sun, Trash2, Users, WandSparkles, X, Settings2, ChevronRight, Bell, Lock, Palette, Database, Accessibility, ListChecks, MessageSquare, Pencil, Eraser, Undo2 } from "lucide-react";
 import type { ChatMessage, ChatUser, Conversation } from "./types";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-const supabase = url && anon ? createClient(url, anon) : null;
+const supabase = url && anon ? createClient(url, anon, { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } }) : null;
 const OWNER_USER_ID = "134c9116-3300-49fd-819a-c499c0aec02a";
 const APP_VERSION = "0.2.0";
 const initials = (name: string) => (name || "T").split(" ").slice(0, 2).map(x => x[0]).join("").toUpperCase();
@@ -192,6 +195,7 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const googleOAuthCallbackHandledRef = useRef(false);
   const [displayName, setDisplayName] = useState("");
   const [mode, setMode] = useState<"login" | "signup">("signup");
   const [uploading, setUploading] = useState(false);
@@ -221,6 +225,52 @@ export default function App() {
   useEffect(() => {
     const introTimer = window.setTimeout(() => setIntroVisible(false), 2400);
     return () => window.clearTimeout(introTimer);
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !Capacitor.isNativePlatform()) return;
+    let cancelled = false;
+    let listenerHandle: { remove: () => Promise<void> } | undefined;
+
+    const handleOAuthCallback = async (callbackUrl: string) => {
+      try {
+        const callback = new URL(callbackUrl);
+        if (callback.protocol !== "com.vortexbk.texchat:" || callback.hostname !== "login-callback") return;
+        if (googleOAuthCallbackHandledRef.current) return;
+        googleOAuthCallbackHandledRef.current = true;
+
+        await Browser.close().catch(() => undefined);
+        const callbackError = callback.searchParams.get("error_description") || callback.searchParams.get("error");
+        if (callbackError) throw new Error(callbackError);
+
+        const code = callback.searchParams.get("code");
+        if (!code) throw new Error("Google sign-in returned without an authorization code.");
+
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+        if (exchangeError) throw exchangeError;
+        setError("");
+      } catch (callbackError) {
+        setError(callbackError instanceof Error ? callbackError.message : "Google sign-in could not be completed.");
+      } finally {
+        setGoogleLoading(false);
+      }
+    };
+
+    void CapacitorApp.addListener("appUrlOpen", ({ url: callbackUrl }) => {
+      void handleOAuthCallback(callbackUrl);
+    }).then(handle => {
+      if (cancelled) void handle.remove();
+      else listenerHandle = handle;
+    });
+
+    void CapacitorApp.getLaunchUrl().then(launch => {
+      if (launch?.url) void handleOAuthCallback(launch.url);
+    }).catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+      if (listenerHandle) void listenerHandle.remove();
+    };
   }, []);
 
   useEffect(() => {
@@ -646,15 +696,26 @@ export default function App() {
     if (!supabase || googleLoading) return;
     setError("");
     setGoogleLoading(true);
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: window.location.origin,
-        queryParams: { prompt: "select_account" }
+    googleOAuthCallbackHandledRef.current = false;
+    const isNative = Capacitor.isNativePlatform();
+
+    try {
+      const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: isNative ? "com.vortexbk.texchat://login-callback" : window.location.origin,
+          queryParams: { prompt: "select_account" },
+          ...(isNative ? { skipBrowserRedirect: true } : {})
+        }
+      });
+      if (oauthError) throw oauthError;
+
+      if (isNative) {
+        if (!data.url) throw new Error("Could not start Google sign-in. Please try again.");
+        await Browser.open({ url: data.url });
       }
-    });
-    if (oauthError) {
-      setError(oauthError.message);
+    } catch (oauthError) {
+      setError(oauthError instanceof Error ? oauthError.message : "Google sign-in could not be started.");
       setGoogleLoading(false);
     }
   }
