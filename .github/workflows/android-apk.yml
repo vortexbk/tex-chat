@@ -10,6 +10,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "src/**"
+      - "scripts/**"
       - ".github/workflows/android-apk.yml"
 
 permissions:
@@ -41,6 +42,9 @@ jobs:
 
       - name: Generate Android project
         run: npx cap add android
+
+      - name: Configure Android OAuth deep link
+        run: node scripts/configure-android-deeplink.mjs
 
       - name: Sync Capacitor
         run: npx cap sync android
