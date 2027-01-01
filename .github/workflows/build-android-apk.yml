@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "src/**"
+      - "scripts/**"
       - "index.html"
       - "package.json"
       - "package-lock.json"
@@ -41,6 +42,9 @@ jobs:
 
       - name: Generate Android project
         run: npx cap add android
+
+      - name: Configure Android OAuth deep link
+        run: node scripts/configure-android-deeplink.mjs
 
       - name: Sync Android project
         run: npx cap sync android
